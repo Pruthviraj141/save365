@@ -4,12 +4,10 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/fraunces";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --font-heading: "Fraunces Variable", Georgia, serif;
   --font-display: "Fraunces Variable", Georgia, serif;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -45,88 +43,49 @@
   --radius-3xl: 1.5rem;
 }
 
-/* Light — Sakura Silk & Rose Berry */
+/* Cupertino Rose & Porcelain — Light Mode Only */
 :root {
   color-scheme: light;
   --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 
-  --background: #FFF5F8;
-  --background-end: #FCE7F0;
-  --canvas-gradient: linear-gradient(180deg, #FFF5F8 0%, #FCE7F0 100%);
-  --foreground: #3B1829;
+  --background: #F5F5F7;
+  --canvas-gradient: linear-gradient(180deg, #FFF9FA 0%, #F5F5F7 42%, #F5F5F7 100%);
+  --foreground: #1D1D1F;
   --surface: #FFFFFF;
   --card: #FFFFFF;
-  --card-foreground: #3B1829;
+  --card-foreground: #1D1D1F;
   --popover: #FFFFFF;
-  --popover-foreground: #3B1829;
-  --primary: #C8286B;
-  --primary-gradient: linear-gradient(135deg, #EC4899 0%, #B83260 100%);
+  --popover-foreground: #1D1D1F;
+  --primary: #E0244D;
+  --primary-gradient: linear-gradient(135deg, #FF2D55 0%, #FF6482 100%);
   --primary-foreground: #FFFFFF;
-  --secondary: #FCE4EC;
-  --secondary-foreground: #4A1930;
-  --muted: #FBE9F0;
-  --muted-foreground: #855269;
-  --accent: #FCE4EC;
-  --accent-foreground: #3B1829;
-  --destructive: #B91C1C;
+  --secondary: #EFEFF4;
+  --secondary-foreground: #1D1D1F;
+  --muted: #EFEFF4;
+  --muted-foreground: #6E6E73;
+  --accent: #FFF0F3;
+  --accent-foreground: #E0244D;
+  --destructive: #D70015;
   --destructive-foreground: #FFFFFF;
-  --border: #F3D3DF;
-  --input: #F3D3DF;
-  --ring: #DB2777;
-  --radius: 0.75rem;
+  --border: rgba(0, 0, 0, 0.075);
+  --input: rgba(0, 0, 0, 0.12);
+  --ring: #FF2D55;
+  --radius: 0.875rem;
 
-  --tile: #FCE4EC;
-  --tile-border: #F5C7D8;
-  --tile-foreground: #4A1930;
-  --tile-completed: #C8286B;
-  --tile-completed-gradient: linear-gradient(135deg, #EC4899 0%, #B83260 100%);
+  --tile: #FFFFFF;
+  --tile-border: rgba(0, 0, 0, 0.06);
+  --tile-shadow: 0 2px 6px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --tile-foreground: #1D1D1F;
+  --tile-completed: #FF2D55;
+  --tile-completed-gradient: linear-gradient(135deg, #FF2D55 0%, #FF6482 100%);
   --tile-completed-foreground: #FFFFFF;
-  --tile-halo: rgba(236, 72, 153, 0.42);
-  --scrim: rgba(59, 24, 41, 0.28);
-  --snackbar-bg: #3B1829;
-  --snackbar-fg: #FFF5F8;
-  --snackbar-action: #F9A8D4;
-}
-
-/* Dark — Evening Rose & Velvet Berry */
-.dark {
-  color-scheme: dark;
-  --background: #1D1218;
-  --background-end: #291822;
-  --canvas-gradient: linear-gradient(180deg, #1D1218 0%, #291822 100%);
-  --foreground: #FDF2F7;
-  --surface: #271921;
-  --card: #271921;
-  --card-foreground: #FDF2F7;
-  --popover: #271921;
-  --popover-foreground: #FDF2F7;
-  --primary: #E85595;
-  --primary-gradient: linear-gradient(135deg, #F472B6 0%, #C8286B 100%);
-  --primary-foreground: #FFFFFF;
-  --secondary: #36212D;
-  --secondary-foreground: #FDF2F7;
-  --muted: #36212D;
-  --muted-foreground: #C8A4B5;
-  --accent: #36212D;
-  --accent-foreground: #FDF2F7;
-  --destructive: #FCA5A5;
-  --destructive-foreground: #3B1111;
-  --border: #4A2F3E;
-  --input: #4A2F3E;
-  --ring: #F472B6;
-
-  --tile: #34202B;
-  --tile-border: #4E3141;
-  --tile-foreground: #FCEBF2;
-  --tile-completed: #DB2777;
-  --tile-completed-gradient: linear-gradient(135deg, #F472B6 0%, #B83260 100%);
-  --tile-completed-foreground: #FFFFFF;
-  --tile-halo: rgba(244, 114, 182, 0.45);
-  --scrim: rgba(14, 7, 11, 0.56);
-  --snackbar-bg: #FDF2F7;
-  --snackbar-fg: #2B1320;
-  --snackbar-action: #B83260;
+  --tile-halo: rgba(255, 45, 85, 0.45);
+  --card-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --scrim: rgba(29, 29, 31, 0.28);
+  --snackbar-bg: #1D1D1F;
+  --snackbar-fg: #FFFFFF;
+  --snackbar-action: #FF6482;
 }
 
 @layer base {
@@ -163,13 +122,19 @@
 .bg-primary-satin {
   background: var(--primary-gradient);
   color: var(--primary-foreground);
+  box-shadow: 0 6px 16px -6px rgba(255, 45, 85, 0.42);
 }
 
-/* Lightweight CSS-driven Challenge Grid */
+.ios-card {
+  background-color: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+/* Crisp iOS Keycap Challenge Grid */
 .save365-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
-  gap: 7px;
+  gap: 8px;
 }
 
 @media (min-width: 480px) {
@@ -185,13 +150,14 @@
   aspect-ratio: 1 / 1;
   min-width: 48px;
   min-height: 48px;
-  border-radius: 13px;
+  border-radius: 14px;
   border: 1px solid var(--tile-border);
   padding: 0;
   background-color: var(--tile);
   color: var(--tile-foreground);
+  box-shadow: var(--tile-shadow);
   font-size: clamp(0.9375rem, 3.8vw, 1.0625rem);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   user-select: none;
@@ -223,7 +189,7 @@
   border-color: transparent;
   color: var(--tile-completed-foreground);
   font-weight: 600;
-  box-shadow: 0 4px 12px -4px rgba(184, 50, 96, 0.36);
+  box-shadow: 0 6px 14px -4px rgba(255, 45, 85, 0.42);
 }
 
 .save365-tile[data-just-saved="true"] {
@@ -234,7 +200,7 @@
   content: "";
   position: absolute;
   inset: -2px;
-  border-radius: 15px;
+  border-radius: 16px;
   border: 2px solid var(--tile-halo);
   pointer-events: none;
   animation: save365-ripple 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;

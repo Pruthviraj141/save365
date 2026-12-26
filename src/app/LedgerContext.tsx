@@ -23,7 +23,6 @@ import {
   removeEntry,
   resetEntries,
   serializeBackupJson,
-  type ThemeMode,
   updateSettings as applySettingsPatch,
 } from '@/domain/ledger'
 import {
@@ -61,8 +60,7 @@ interface LedgerContextValue {
   clearWriteError: () => void
   ledger: LedgerV1
   stats: LedgerStats
-  resolvedTheme: 'light' | 'dark'
-  toggleTheme: () => Promise<void>
+  resolvedTheme: 'light'
   activeTab: AppTab
   setActiveTab: (tab: AppTab) => void
   undoState: UndoState | null
@@ -94,24 +92,12 @@ interface LedgerContextValue {
 
 const LedgerContext = createContext<LedgerContextValue | null>(null)
 
-function getSystemPrefersDark(): boolean {
-  if (typeof window === 'undefined' || !window.matchMedia) return false
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-}
-
-function resolveTheme(mode: ThemeMode, systemDark: boolean): 'light' | 'dark' {
-  if (mode === 'dark') return 'dark'
-  if (mode === 'light') return 'light'
-  return systemDark ? 'dark' : 'light'
-}
-
 export function LedgerProvider({ children }: { children: React.ReactNode }) {
   const [loadStatus, setLoadStatus] = useState<'loading' | 'ready' | 'corrupt' | 'error'>('loading')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [writeError, setWriteError] = useState<string | null>(null)
   const [ledger, setLedger] = useState<LedgerV1>(() => createDefaultLedger())
   const [todayDate, setTodayDate] = useState<string>(() => getLocalDateString())
-  const [systemDark, setSystemDark] = useState<boolean>(getSystemPrefersDark)
   const [activeTab, setActiveTab] = useState<AppTab>('challenge')
   const [undoState, setUndoState] = useState<UndoState | null>(null)
   const [justSavedAmount, setJustSavedAmount] = useState<number | null>(null)
@@ -132,10 +118,7 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
     ledgerRef.current = ledger
   }, [ledger])
 
-  const resolvedTheme = useMemo(
-    () => resolveTheme(ledger.settings.theme, systemDark),
-    [ledger.settings.theme, systemDark],
-  )
+  const resolvedTheme = 'light' as const
 
   const stats = useMemo(
     () => computeStats(ledger, todayDate),
@@ -178,24 +161,14 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
     }, 520)
   }, [])
 
-  // Apply theme to <html>, <meta name="theme-color">, native system bars, and widgets
+  // Apply Cupertino Rose & Porcelain light theme to <html>, <meta name="theme-color">, and native bars
   useEffect(() => {
-    const isDark = resolvedTheme === 'dark'
-    const bgHex = isDark ? '#1D1218' : '#FFF5F8'
+    const bgHex = '#FFF9FA'
     const root = document.documentElement
-    root.classList.toggle('dark', isDark)
+    root.classList.remove('dark')
     const meta = document.querySelector('meta[name="theme-color"]')
     if (meta) meta.setAttribute('content', bgHex)
-    void syncSystemBars(isDark, bgHex)
-  }, [resolvedTheme])
-
-  // Watch system theme changes
-  useEffect(() => {
-    if (!window.matchMedia) return
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
+    void syncSystemBars(false, bgHex)
   }, [])
 
   const loadLedgerIntoState = useCallback(async () => {
@@ -396,16 +369,6 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
     },
     [],
   )
-
-  const toggleTheme = useCallback(async () => {
-    if (!hydratedRef.current) return
-    const nextTheme: ThemeMode = resolvedTheme === 'dark' ? 'light' : 'dark'
-    await enqueueMutation(async () => {
-      const prev = ledgerRef.current
-      const next = applySettingsPatch(prev, { theme: nextTheme })
-      await commitLedger(next, prev)
-    })
-  }, [resolvedTheme, enqueueMutation, commitLedger])
 
   const saveAmount = useCallback(
     (amount: number): Promise<boolean> => {
@@ -611,7 +574,6 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
       ledger,
       stats,
       resolvedTheme,
-      toggleTheme,
       activeTab,
       setActiveTab,
       undoState,
@@ -641,7 +603,6 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
       ledger,
       stats,
       resolvedTheme,
-      toggleTheme,
       activeTab,
       undoState,
       dismissUndo,

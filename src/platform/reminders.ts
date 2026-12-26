@@ -162,7 +162,7 @@ export async function syncDailyReminder(
           summaryText: 'Daily saving reminder',
           channelId: REMINDER_CHANNEL_ID,
           smallIcon: 'ic_stat_save365',
-          iconColor: '#C8286B',
+          iconColor: '#FF2D55',
           autoCancel: true,
           isExactNotification: false,
           schedule: {
@@ -242,7 +242,7 @@ export async function sendTestReminder(): Promise<ReminderResult> {
           summaryText: 'Daily saving reminder',
           channelId: REMINDER_CHANNEL_ID,
           smallIcon: 'ic_stat_save365',
-          iconColor: '#C8286B',
+          iconColor: '#FF2D55',
           autoCancel: true,
           isExactNotification: false,
           schedule: { at: new Date(Date.now() + 2000) },

@@ -398,7 +398,7 @@ function Save365Shell() {
       {/* Fixed compact two-tab bottom navigation */}
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface pb-[var(--safe-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-white/92 backdrop-blur-md pb-[var(--safe-bottom)]"
       >
         <div className="mx-auto grid h-[60px] max-w-[540px] grid-cols-2">
           <NavTabButton

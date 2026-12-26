@@ -1,7 +1,6 @@
 package com.pruthviraj141.save365;
 
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -44,24 +43,20 @@ public class MainActivity extends BridgeActivity {
 
     private void applyInitialThemeBars() {
         try {
-            WidgetLedgerReader.Snapshot snap = WidgetLedgerReader.read(this);
-            boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-            boolean dark = "dark".equals(snap.theme) || ("system".equals(snap.theme) && night);
-            int bg = Color.parseColor(dark ? "#1D1218" : "#FFF5F8");
+            int bg = Color.parseColor("#FFF9FA");
             Window window = getWindow();
             window.getDecorView().setBackgroundColor(bg);
             if (Build.VERSION.SDK_INT < 35) {
                 window.setStatusBarColor(bg);
-                window.setNavigationBarColor(bg);
+                window.setNavigationBarColor(Color.parseColor("#F5F5F7"));
             }
             WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(
                 window,
                 window.getDecorView()
             );
             if (controller != null) {
-                controller.setAppearanceLightStatusBars(!dark);
-                controller.setAppearanceLightNavigationBars(!dark);
+                controller.setAppearanceLightStatusBars(true);
+                controller.setAppearanceLightNavigationBars(true);
             }
         } catch (Exception ignored) {
             // Safe fallback

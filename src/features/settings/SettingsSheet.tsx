@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { formatINR } from '@/domain/amounts'
-import type { ParsedBackupPreview, ThemeMode } from '@/domain/ledger'
+import type { ParsedBackupPreview } from '@/domain/ledger'
 import { isNativeAndroid, openNotificationSettings } from '@/platform/nativeBridge'
 
 interface SettingsSheetProps {
@@ -30,12 +30,6 @@ interface SettingsSheetProps {
   onOpenChange: (open: boolean) => void
   onNestedOverlayChange: (open: boolean) => void
 }
-
-const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
 
 export function SettingsSheet({
   open,
@@ -67,11 +61,6 @@ export function SettingsSheet({
   const setResetDialogOpen = (next: boolean) => {
     setResetOpen(next)
     onNestedOverlayChange(next || Boolean(restorePreview))
-  }
-
-  const handleTheme = async (theme: ThemeMode) => {
-    setStatusMessage(null)
-    await updateSettings({ theme })
   }
 
   const handleReminderToggle = async (checked: boolean) => {
@@ -179,41 +168,8 @@ export function SettingsSheet({
               </div>
             )}
 
-            {/* Appearance */}
-            <div className="py-5 border-b border-border">
-              <div className="text-[14px] font-medium text-foreground mb-3">
-                Appearance
-              </div>
-              <div
-                className="grid grid-cols-3 gap-1 rounded-xl bg-tile p-1"
-                role="radiogroup"
-                aria-label="Theme"
-              >
-                {THEME_OPTIONS.map((opt) => {
-                  const selected = ledger.settings.theme === opt.value
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => void handleTheme(opt.value)}
-                      className={
-                        'h-9 rounded-lg text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ' +
-                        (selected
-                          ? 'bg-surface text-foreground'
-                          : 'text-muted-foreground hover:text-foreground')
-                      }
-                    >
-                      {opt.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
             {/* Feedback & Privacy */}
-            <div className="divide-y divide-border border-b border-border">
+            <div className="divide-y divide-border border-b border-border pt-1">
               <div className="flex items-center justify-between gap-4 py-4">
                 <div>
                   <Label htmlFor="pref-haptics" className="text-[14px] font-medium text-foreground">

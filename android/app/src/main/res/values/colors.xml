@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#C8286B</color>
-    <color name="colorPrimaryDark">#FFF5F8</color>
-    <color name="colorAccent">#EC4899</color>
+    <color name="colorPrimary">#E0244D</color>
+    <color name="colorPrimaryDark">#FFF9FA</color>
+    <color name="colorAccent">#FF2D55</color>
 
-    <color name="save365_canvas">#FFF5F8</color>
-    <color name="save365_canvas_end">#FCE7F0</color>
+    <color name="save365_canvas">#FFF9FA</color>
+    <color name="save365_canvas_end">#F5F5F7</color>
     <color name="save365_surface">#FFFFFF</color>
-    <color name="save365_tile">#FCE4EC</color>
-    <color name="save365_text_primary">#3B1829</color>
-    <color name="save365_text_muted">#855269</color>
-    <color name="save365_completed">#C8286B</color>
-    <color name="save365_completed_start">#EC4899</color>
-    <color name="save365_completed_end">#B83260</color>
+    <color name="save365_tile">#EFEFF4</color>
+    <color name="save365_text_primary">#1D1D1F</color>
+    <color name="save365_text_muted">#6E6E73</color>
+    <color name="save365_completed">#FF2D55</color>
+    <color name="save365_completed_start">#FF2D55</color>
+    <color name="save365_completed_end">#FF6482</color>
     <color name="save365_completed_text">#FFFFFF</color>
-    <color name="save365_divider">#F3D3DF</color>
+    <color name="save365_divider">#E5E5EA</color>
 </resources>

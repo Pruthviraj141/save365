@@ -1,5 +1,4 @@
-import { Check, Moon, Sun } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { Check, Sparkles } from 'lucide-react'
 import { memo, useCallback, useRef } from 'react'
 import { useLedger } from '@/app/LedgerContext'
 import { AMOUNTS } from '@/domain/amounts'
@@ -123,14 +122,7 @@ export function ChallengeScreen({
   onScrollRef,
   disabled = false,
 }: ChallengeScreenProps) {
-  const {
-    ledger,
-    justSavedAmount,
-    saveAmount,
-    hydrated,
-    resolvedTheme,
-    toggleTheme,
-  } = useLedger()
+  const { ledger, stats, justSavedAmount, saveAmount, hydrated } = useLedger()
   const isDisabled = disabled || !hydrated
 
   const handleActivate = useCallback(
@@ -144,50 +136,27 @@ export function ChallengeScreen({
     [onSelectSaved, saveAmount],
   )
 
-  const isDark = resolvedTheme === 'dark'
-
   return (
     <section
       ref={onScrollRef}
       aria-label="Challenge board"
       className="save365-scroll h-full w-full"
     >
-      <div className="mx-auto w-full max-w-[540px] px-3 pt-[calc(14px+var(--safe-top))] pb-[calc(90px+var(--safe-bottom))]">
-        {/* Quiet editorial stationery header with title & quick theme switch */}
-        <header className="mb-3.5 flex items-center justify-between gap-3 border-b border-border/80 px-0.5 pb-3.5">
+      <div className="mx-auto w-full max-w-[540px] px-3.5 pt-[calc(14px+var(--safe-top))] pb-[calc(92px+var(--safe-bottom))]">
+        {/* Crisp Cupertino Rose & Porcelain header */}
+        <header className="mb-4 flex items-center justify-between gap-3 px-0.5">
           <div className="min-w-0">
-            <h1 className="font-display text-[25px] font-semibold tracking-tight leading-none text-foreground">
+            <h1 className="font-display text-[26px] font-semibold tracking-tight leading-none text-foreground">
               Save365
             </h1>
-            <p className="mt-1.5 text-[12.5px] text-muted-foreground">
-              365 envelopes · Pick any amount from ₹1 to ₹365
+            <p className="mt-1 text-[12.5px] text-muted-foreground">
+              Every block builds your ₹66,795 goal
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void toggleTheme()}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={resolvedTheme}
-                initial={{ opacity: 0, rotate: -18, scale: 0.85 }}
-                animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={{ opacity: 0, rotate: 18, scale: 0.85 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
-                className="inline-flex items-center"
-              >
-                {isDark ? (
-                  <Sun className="size-4" strokeWidth={1.9} />
-                ) : (
-                  <Moon className="size-4" strokeWidth={1.9} />
-                )}
-              </motion.span>
-            </AnimatePresence>
-            <span>{isDark ? 'Light' : 'Dark'}</span>
-          </button>
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-[12px] font-semibold tabular-nums text-accent-foreground">
+            <Sparkles className="size-3.5" strokeWidth={2.2} aria-hidden="true" />
+            <span>{stats.completedCount} / 365</span>
+          </div>
         </header>
 
         <div className="save365-grid">

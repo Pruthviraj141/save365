@@ -1,4 +1,4 @@
-import { Check, Moon, Settings, Shuffle, Sparkles, Sun } from 'lucide-react'
+import { Check, Settings, Shuffle, Sparkles } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLedger } from '@/app/LedgerContext'
@@ -87,7 +87,7 @@ export function InsightsScreen({
   onScrollRef,
   isActive,
 }: InsightsScreenProps) {
-  const { ledger, stats, resolvedTheme, toggleTheme, saveAmount } = useLedger()
+  const { ledger, stats, saveAmount } = useLedger()
   const [heroMode, setHeroMode] = useState<'money' | 'blocks'>('money')
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
@@ -202,7 +202,6 @@ export function InsightsScreen({
     return activityGrid.find((d) => d.date === selectedDay) ?? null
   }, [selectedDay, activityGrid])
 
-  const isDark = resolvedTheme === 'dark'
   const ringRatio = heroMode === 'money' ? stats.amountProgress : stats.blockProgress
   const ringCircumference = 2 * Math.PI * 34
 
@@ -223,29 +222,14 @@ export function InsightsScreen({
               Your personal ₹66,795 savings journal
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void toggleTheme()}
-              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="flex size-10 items-center justify-center rounded-xl border border-border bg-surface text-foreground transition-colors hover:bg-muted active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {isDark ? (
-                <Sun className="size-[18px]" strokeWidth={1.85} />
-              ) : (
-                <Moon className="size-[18px]" strokeWidth={1.85} />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              aria-label="Settings"
-              className="flex size-10 items-center justify-center rounded-xl border border-border bg-surface text-foreground transition-colors hover:bg-muted active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <Settings className="size-[18px]" strokeWidth={1.85} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Settings"
+            className="ios-card flex size-10 items-center justify-center rounded-full text-foreground transition-transform hover:scale-[1.03] active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Settings className="size-[18px]" strokeWidth={1.85} />
+          </button>
         </header>
 
         {/* Hero Card with Animated Progress Ring & Mode Switch */}
@@ -253,7 +237,7 @@ export function InsightsScreen({
           initial={false}
           animate={{ opacity: isActive ? 1 : 0.9, y: isActive ? 0 : 8 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="rounded-2xl border border-border bg-surface p-4"
+          className="ios-card rounded-3xl p-4"
         >
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0 flex-1">
@@ -306,8 +290,8 @@ export function InsightsScreen({
               <svg viewBox="0 0 84 84" className="size-full -rotate-90" aria-hidden="true">
                 <defs>
                   <linearGradient id="sakura-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#EC4899" />
-                    <stop offset="100%" stopColor="#B83260" />
+                    <stop offset="0%" stopColor="#FF2D55" />
+                    <stop offset="100%" stopColor="#FF6482" />
                   </linearGradient>
                 </defs>
                 <circle
@@ -390,7 +374,7 @@ export function InsightsScreen({
           initial={false}
           animate={{ opacity: isActive ? 1 : 0.9, y: isActive ? 0 : 10 }}
           transition={{ duration: 0.34, delay: isActive ? 0.05 : 0, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-4 rounded-2xl border border-border bg-surface p-4"
+          className="ios-card mt-4 rounded-3xl p-4"
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -481,7 +465,7 @@ export function InsightsScreen({
           </div>
 
           <div
-            className="grid grid-flow-col grid-rows-7 gap-1.5 rounded-2xl border border-border bg-surface p-3"
+            className="ios-card grid grid-flow-col grid-rows-7 gap-1.5 rounded-3xl p-3.5"
             role="grid"
             aria-label="12-week saving activity"
           >
@@ -496,15 +480,15 @@ export function InsightsScreen({
                   onClick={() => setSelectedDay(isSelected ? null : day.date)}
                   aria-label={`${formatReadableDate(day.date)}: ${day.blocks} blocks, ${formatINR(day.total)}`}
                   className={
-                    'aspect-square w-full rounded-[4px] transition-transform active:scale-90 ' +
+                    'aspect-square w-full rounded-[5px] transition-transform active:scale-90 ' +
                     (isSelected ? 'ring-2 ring-ring ring-offset-1 ring-offset-surface ' : '') +
                     (level === 0
-                      ? 'bg-tile'
+                      ? 'bg-[#EFEFF4]'
                       : level === 1
-                        ? 'bg-primary/45'
+                        ? 'bg-[#FF6482]/45'
                         : level === 2
-                          ? 'bg-primary/75'
-                          : 'bg-primary')
+                          ? 'bg-[#FF2D55]/72'
+                          : 'bg-[#FF2D55]')
                   }
                 />
               )
@@ -704,7 +688,7 @@ function StatCard({
   detail: string
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface px-3.5 py-3">
+    <div className="ios-card rounded-3xl px-4 py-3.5">
       <div className="text-[12px] text-muted-foreground">{label}</div>
       <div className="mt-1 font-display text-[22px] font-semibold tracking-tight tabular-nums text-foreground">
         {value}
