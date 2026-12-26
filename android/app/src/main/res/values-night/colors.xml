@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#B0BECC</color>
+    <color name="colorPrimaryDark">#191B20</color>
+    <color name="colorAccent">#B0BECC</color>
+
+    <color name="save365_canvas">#191B20</color>
+    <color name="save365_surface">#20232A</color>
+    <color name="save365_tile">#2A2D33</color>
+    <color name="save365_text_primary">#F0EDE6</color>
+    <color name="save365_text_muted">#B4B6BC</color>
+    <color name="save365_completed">#B0BECC</color>
+    <color name="save365_completed_text">#202B36</color>
+    <color name="save365_divider">#3C4048</color>
+</resources>
+
