@@ -155,14 +155,14 @@ export async function syncDailyReminder(
       notifications: [
         {
           id: DAILY_REMINDER_ID,
-          title: 'Save365',
-          body: 'Pick any unmarked amount for today.',
+          title: 'Save365 · Morning check-in',
+          body: 'Good morning! Pick any unmarked amount for today.',
           largeBody:
-            'Open your board and mark whichever ₹1–₹365 block fits today.',
-          summaryText: 'Daily saving check-in',
+            'Open your Sakura board and mark whichever ₹1–₹365 block fits today.',
+          summaryText: 'Daily saving reminder',
           channelId: REMINDER_CHANNEL_ID,
           smallIcon: 'ic_stat_save365',
-          iconColor: '#35495E',
+          iconColor: '#C8286B',
           autoCancel: true,
           isExactNotification: false,
           schedule: {
@@ -195,14 +195,14 @@ export async function sendTestReminder(): Promise<ReminderResult> {
         permission = await requestReminderPermission()
       }
       if (permission === 'granted') {
-        new Notification('Save365', {
-          body: 'Pick any unmarked amount for today.',
+        new Notification('Save365 · Morning check-in', {
+          body: 'Good morning! Pick any unmarked amount for today.',
           icon: '/favicon.svg',
         })
         return {
           ok: true,
           permission: 'granted',
-          message: 'Preview notification sent: "Pick any unmarked amount for today."',
+          message: 'Preview notification sent: "Good morning! Pick any unmarked amount for today."',
         }
       }
       return {
@@ -235,14 +235,14 @@ export async function sendTestReminder(): Promise<ReminderResult> {
       notifications: [
         {
           id: TEST_REMINDER_ID,
-          title: 'Save365',
-          body: 'Pick any unmarked amount for today.',
+          title: 'Save365 · Morning check-in',
+          body: 'Good morning! Pick any unmarked amount for today.',
           largeBody:
             'Open your board and mark whichever ₹1–₹365 block fits today.',
-          summaryText: 'Daily saving check-in',
+          summaryText: 'Daily saving reminder',
           channelId: REMINDER_CHANNEL_ID,
           smallIcon: 'ic_stat_save365',
-          iconColor: '#35495E',
+          iconColor: '#C8286B',
           autoCancel: true,
           isExactNotification: false,
           schedule: { at: new Date(Date.now() + 2000) },

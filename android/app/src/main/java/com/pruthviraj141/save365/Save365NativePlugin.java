@@ -40,7 +40,7 @@ public class Save365NativePlugin extends Plugin {
     @PluginMethod
     public void setSystemBars(PluginCall call) {
         boolean dark = Boolean.TRUE.equals(call.getBoolean("dark", false));
-        String bgColor = call.getString("bgColor", dark ? "#191B20" : "#F7F5F0");
+        String bgColor = call.getString("bgColor", dark ? "#1D1218" : "#FFF5F8");
 
         getActivity().runOnUiThread(() -> {
             try {

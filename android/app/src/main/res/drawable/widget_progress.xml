@@ -10,9 +10,12 @@
         <clip>
             <shape android:shape="rectangle">
                 <corners android:radius="4dp" />
-                <solid android:color="@color/save365_completed" />
+                <gradient
+                    android:angle="0"
+                    android:startColor="@color/save365_completed_start"
+                    android:endColor="@color/save365_completed_end"
+                    android:type="linear" />
             </shape>
         </clip>
     </item>
 </layer-list>
-

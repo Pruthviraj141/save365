@@ -270,7 +270,7 @@ export function SettingsSheet({
                     </span>
                   </div>
                   <p className="mt-0.5 text-[12px] text-muted-foreground">
-                    Neutral local reminder: “Pick any unmarked amount for today.”
+                    Daily morning reminder at {ledger.settings.reminderTime}: “Good morning! Pick any unmarked amount for today.”
                   </p>
                 </div>
                 <Switch
@@ -294,7 +294,7 @@ export function SettingsSheet({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                {(['08:00', '13:00', '20:00'] as const).map((preset) => {
+                {(['07:30', '08:00', '09:00', '20:00'] as const).map((preset) => {
                   const active = ledger.settings.reminderTime === preset
                   return (
                     <button
@@ -304,7 +304,7 @@ export function SettingsSheet({
                       className={
                         'h-8 rounded-lg border px-2.5 text-[12px] font-medium tabular-nums transition-colors ' +
                         (active
-                          ? 'border-primary bg-primary text-primary-foreground'
+                          ? 'border-transparent bg-primary-satin'
                           : 'border-border bg-transparent text-muted-foreground hover:text-foreground')
                       }
                     >

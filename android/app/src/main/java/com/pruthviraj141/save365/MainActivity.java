@@ -48,7 +48,7 @@ public class MainActivity extends BridgeActivity {
             boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
             boolean dark = "dark".equals(snap.theme) || ("system".equals(snap.theme) && night);
-            int bg = Color.parseColor(dark ? "#191B20" : "#F7F5F0");
+            int bg = Color.parseColor(dark ? "#1D1218" : "#FFF5F8");
             Window window = getWindow();
             window.getDecorView().setBackgroundColor(bg);
             if (Build.VERSION.SDK_INT < 35) {

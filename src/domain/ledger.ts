@@ -95,7 +95,7 @@ export function createDefaultSettings(): LedgerSettings {
   return {
     theme: 'system',
     haptics: true,
-    reminderEnabled: false,
+    reminderEnabled: true,
     reminderTime: DEFAULT_REMINDER_TIME,
     hideWidgetTotal: false,
   }

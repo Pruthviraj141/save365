@@ -306,7 +306,7 @@ function Save365Shell() {
   }
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-background text-foreground">
+    <div className="relative h-dvh w-full overflow-hidden bg-canvas-gradient text-foreground">
       {/* Screen-reader live region for save/undo announcements */}
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
@@ -461,7 +461,7 @@ function Save365Shell() {
                 initial={{ scale: 0.6, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: 0.08, type: 'spring', stiffness: 420, damping: 24 }}
-                className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground"
+                className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary-satin"
               >
                 <Check className="size-7" strokeWidth={2.5} />
               </motion.div>
@@ -474,7 +474,7 @@ function Save365Shell() {
               <Button
                 type="button"
                 onClick={dismissCelebration}
-                className="mt-5 h-11 w-full rounded-xl bg-primary text-primary-foreground"
+                className="mt-5 h-11 w-full rounded-xl bg-primary-satin border-0"
               >
                 Done
               </Button>

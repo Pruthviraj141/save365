@@ -66,7 +66,7 @@ export function EntryDetailSheet({
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden="true" />
           <SheetHeader className="p-0 text-left">
             <div className="flex items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-tile-completed text-tile-completed-foreground">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-satin">
                 <Check className="size-5" strokeWidth={2.4} />
               </div>
               <div className="min-w-0">

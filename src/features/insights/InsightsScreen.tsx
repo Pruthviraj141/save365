@@ -273,7 +273,7 @@ export function InsightsScreen({
                       {active && (
                         <motion.span
                           layoutId="insights-hero-mode"
-                          className="absolute inset-0 rounded-lg bg-primary"
+                          className="absolute inset-0 rounded-lg bg-primary-satin"
                           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                         />
                       )}
@@ -304,6 +304,12 @@ export function InsightsScreen({
             {/* Animated Radial Ring */}
             <div className="relative flex size-[84px] shrink-0 items-center justify-center">
               <svg viewBox="0 0 84 84" className="size-full -rotate-90" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sakura-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#EC4899" />
+                    <stop offset="100%" stopColor="#B83260" />
+                  </linearGradient>
+                </defs>
                 <circle
                   cx="42"
                   cy="42"
@@ -317,7 +323,7 @@ export function InsightsScreen({
                   cy="42"
                   r="34"
                   fill="none"
-                  stroke="var(--primary)"
+                  stroke="url(#sakura-ring-grad)"
                   strokeWidth="6.5"
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
@@ -353,7 +359,7 @@ export function InsightsScreen({
                       className={
                         'flex size-6 items-center justify-center rounded-full border text-[10px] font-semibold transition-colors ' +
                         (reached
-                          ? 'border-primary bg-primary text-primary-foreground'
+                          ? 'border-transparent bg-primary-satin'
                           : 'border-border bg-background text-muted-foreground')
                       }
                     >
@@ -436,7 +442,7 @@ export function InsightsScreen({
               <button
                 type="button"
                 onClick={() => void saveAmount(activePick)}
-                className="h-10 shrink-0 rounded-xl bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-transform active:scale-[0.96]"
+                className="h-10 shrink-0 rounded-xl bg-primary-satin px-3.5 text-[13px] font-semibold transition-transform active:scale-[0.95]"
               >
                 Save ₹{activePick}
               </button>
@@ -544,7 +550,7 @@ export function InsightsScreen({
                 </span>
                 <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-tile">
                   <motion.div
-                    className="save365-bar h-full w-full origin-left rounded-full bg-primary"
+                    className="save365-bar h-full w-full origin-left rounded-full bg-primary-satin"
                     initial={false}
                     animate={{ scaleX: isActive ? tier.ratio : 0 }}
                     transition={{
@@ -596,7 +602,7 @@ export function InsightsScreen({
                     <div className="flex h-24 w-full items-end justify-center">
                       <div className="relative h-full w-full max-w-[38px] overflow-hidden rounded-t-[8px] rounded-b-[3px] bg-tile">
                         <motion.div
-                          className="save365-bar absolute inset-x-0 bottom-0 h-full origin-bottom rounded-t-[8px] bg-primary"
+                          className="save365-bar absolute inset-x-0 bottom-0 h-full origin-bottom rounded-t-[8px] bg-primary-satin"
                           initial={false}
                           animate={{
                             scaleY: isActive ? Math.max(0.08, ratio) : 0,

@@ -175,13 +175,13 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
     justSavedTimerRef.current = window.setTimeout(() => {
       setJustSavedAmount((cur) => (cur === amount ? null : cur))
       justSavedTimerRef.current = null
-    }, 360)
+    }, 520)
   }, [])
 
   // Apply theme to <html>, <meta name="theme-color">, native system bars, and widgets
   useEffect(() => {
     const isDark = resolvedTheme === 'dark'
-    const bgHex = isDark ? '#191B20' : '#F7F5F0'
+    const bgHex = isDark ? '#1D1218' : '#FFF5F8'
     const root = document.documentElement
     root.classList.toggle('dark', isDark)
     const meta = document.querySelector('meta[name="theme-color"]')

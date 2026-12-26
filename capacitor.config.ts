@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   plugins: {
     LocalNotifications: {
       smallIcon: 'ic_stat_save365',
-      iconColor: '#35495E',
+      iconColor: '#C8286B',
     },
     SystemBars: {
       insetsHandling: 'css',
