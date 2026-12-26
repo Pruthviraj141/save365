@@ -1,7 +1,10 @@
 package com.pruthviraj141.save365;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -10,6 +13,7 @@ import android.view.Window;
 import androidx.activity.result.ActivityResult;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -20,6 +24,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @CapacitorPlugin(name = "Save365Native")
 public class Save365NativePlugin extends Plugin {
@@ -96,6 +103,127 @@ public class Save365NativePlugin extends Plugin {
             // Safe fallback
         }
         call.resolve();
+    }
+
+    @PluginMethod
+    public void listUpiApps(PluginCall call) {
+        JSArray apps = new JSArray();
+        try {
+            PackageManager pm = getContext().getPackageManager();
+            Intent probe = new Intent(Intent.ACTION_VIEW, Uri.parse("upi://pay"));
+            List<ResolveInfo> matches = pm.queryIntentActivities(probe, 0);
+            Set<String> seen = new HashSet<>();
+            for (ResolveInfo info : matches) {
+                if (info == null || info.activityInfo == null) continue;
+                String pkg = info.activityInfo.packageName;
+                if (!UpiPaymentHelper.isValidPackageName(pkg) || seen.contains(pkg)) continue;
+                CharSequence rawLabel = info.loadLabel(pm);
+                String label = rawLabel != null ? UpiPaymentHelper.sanitizeLabel(rawLabel.toString()) : "";
+                if (label.isEmpty()) label = pkg;
+                seen.add(pkg);
+                JSObject item = new JSObject();
+                item.put("packageName", pkg);
+                item.put("label", label);
+                apps.put(item);
+            }
+        } catch (Exception ignored) {
+            // Return empty list safely
+        }
+        JSObject ret = new JSObject();
+        ret.put("apps", apps);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openUpiPayment(PluginCall call) {
+        JSObject ret = new JSObject();
+        String rawVpa = call.getString("vpa");
+        String recipientName = call.getString("recipientName", "");
+        String preferredPackage = call.getString("preferredPackage");
+
+        Double amountDouble = call.getDouble("amount");
+        if (
+            amountDouble == null ||
+            Double.isNaN(amountDouble) ||
+            Double.isInfinite(amountDouble) ||
+            amountDouble != Math.rint(amountDouble)
+        ) {
+            ret.put("launched", false);
+            ret.put("reason", "INVALID_AMOUNT");
+            call.resolve(ret);
+            return;
+        }
+        int amount = amountDouble.intValue();
+        Uri upiUri = UpiPaymentHelper.buildUpiUri(rawVpa, recipientName, amount);
+        if (upiUri == null) {
+            ret.put("launched", false);
+            ret.put("reason", "INVALID_INPUT");
+            call.resolve(ret);
+            return;
+        }
+
+        if (preferredPackage != null && !preferredPackage.isEmpty()) {
+            if (!UpiPaymentHelper.isValidPackageName(preferredPackage)) {
+                ret.put("launched", false);
+                ret.put("reason", "INVALID_PACKAGE");
+                call.resolve(ret);
+                return;
+            }
+        }
+
+        Activity activity = getActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            ret.put("launched", false);
+            ret.put("reason", "NO_ACTIVITY");
+            call.resolve(ret);
+            return;
+        }
+
+        activity.runOnUiThread(() -> {
+            JSObject result = new JSObject();
+            try {
+                PackageManager pm = activity.getPackageManager();
+                Intent intent = new Intent(Intent.ACTION_VIEW, upiUri);
+
+                if (preferredPackage != null && !preferredPackage.isEmpty()) {
+                    intent.setPackage(preferredPackage);
+                    if (intent.resolveActivity(pm) == null) {
+                        result.put("launched", false);
+                        result.put("reason", "PREFERRED_APP_UNAVAILABLE");
+                        call.resolve(result);
+                        return;
+                    }
+                    activity.startActivity(intent);
+                    result.put("launched", true);
+                    call.resolve(result);
+                    return;
+                }
+
+                List<ResolveInfo> handlers = pm.queryIntentActivities(intent, 0);
+                if (handlers == null || handlers.isEmpty()) {
+                    result.put("launched", false);
+                    result.put("reason", "NO_UPI_APP");
+                    call.resolve(result);
+                    return;
+                }
+                Intent chooser = Intent.createChooser(intent, "Pay with UPI");
+                activity.startActivity(chooser);
+                result.put("launched", true);
+                call.resolve(result);
+            } catch (ActivityNotFoundException e) {
+                result.put("launched", false);
+                result.put("reason", "NO_UPI_APP");
+                call.resolve(result);
+            } catch (SecurityException e) {
+                result.put("launched", false);
+                result.put("reason", "SECURITY_EXCEPTION");
+                call.resolve(result);
+            } catch (Exception e) {
+                result.put("launched", false);
+                result.put("reason", "LAUNCH_FAILED");
+                call.resolve(result);
+            }
+        });
     }
 
     @PluginMethod
@@ -198,4 +326,3 @@ public class Save365NativePlugin extends Plugin {
         }
     }
 }
-

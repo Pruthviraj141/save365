@@ -26,6 +26,11 @@ import {
   updateSettings as applySettingsPatch,
 } from '@/domain/ledger'
 import {
+  createDefaultUpiConfig,
+  shouldHandoffUpi,
+  type UpiConfig,
+} from '@/domain/upi'
+import {
   triggerCompleteAllHaptic,
   triggerSaveHaptic,
 } from '@/platform/haptics'
@@ -33,6 +38,7 @@ import {
   consumeLaunchTab,
   exportBackupDocument,
   importBackupDocument,
+  isNativeAndroid,
   refreshNativeWidgets,
   syncSystemBars,
 } from '@/platform/nativeBridge'
@@ -43,6 +49,7 @@ import {
   syncDailyReminder,
 } from '@/platform/reminders'
 import { loadLedger, persistLedger } from '@/platform/storage'
+import { openUpiPaymentHandoff } from '@/platform/upi'
 
 export type AppTab = 'challenge' | 'insights'
 
@@ -50,6 +57,7 @@ export interface UndoState {
   amount: number
   savedAt: string
   id: number
+  message?: string
 }
 
 interface LedgerContextValue {
@@ -69,6 +77,18 @@ interface LedgerContextValue {
   celebrateComplete: boolean
   dismissCelebration: () => void
   reminderPermission: 'granted' | 'denied' | 'prompt' | 'unsupported'
+  upiConfig: UpiConfig
+  shouldShowUpiOnboarding: boolean
+  saveUpiConfig: (next: {
+    vpa: string
+    recipientName: string
+    preferredPackage: string | null
+    preferredAppLabel: string | null
+    enabled?: boolean
+  }) => Promise<boolean>
+  setUpiEnabled: (enabled: boolean) => Promise<boolean>
+  skipUpiOnboarding: () => Promise<void>
+  removeUpiConfig: () => Promise<boolean>
   saveAmount: (amount: number) => Promise<boolean>
   undoLastSave: () => Promise<boolean>
   removeAmount: (amount: number, expectedSavedAt?: string) => Promise<boolean>
@@ -113,6 +133,7 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
   const undoSeqRef = useRef(0)
   const justSavedTimerRef = useRef<number | null>(null)
   const hydratedRef = useRef(false)
+  const upiHandoffLockRef = useRef(false)
 
   useEffect(() => {
     ledgerRef.current = ledger
@@ -138,14 +159,14 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
   }, [clearUndoTimer])
 
   const showUndo = useCallback(
-    (amount: number, savedAt: string) => {
+    (amount: number, savedAt: string, message?: string) => {
       clearUndoTimer()
       const id = ++undoSeqRef.current
-      setUndoState({ amount, savedAt, id })
+      setUndoState({ amount, savedAt, id, message })
       undoTimerRef.current = window.setTimeout(() => {
         setUndoState((current) => (current?.id === id ? null : current))
         undoTimerRef.current = null
-      }, 4500)
+      }, message ? 5500 : 4500)
     },
     [clearUndoTimer],
   )
@@ -371,33 +392,143 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
   )
 
   const saveAmount = useCallback(
-    (amount: number): Promise<boolean> => {
-      if (!hydratedRef.current) return Promise.resolve(false)
-      return enqueueMutation(async () => {
-        const prev = ledgerRef.current
-        const result = addEntry(prev, amount, new Date())
-        if (!result.added || !result.entry) {
-          return false
-        }
-        const ok = await commitLedger(result.ledger, prev)
-        if (!ok) return false
+    async (amount: number): Promise<boolean> => {
+      if (!hydratedRef.current || upiHandoffLockRef.current) return false
+      // Acquire synchronous interaction lock to prevent double-tap / overlapping handoffs
+      upiHandoffLockRef.current = true
+      const upiSnapshot = ledgerRef.current.settings.upi
+      try {
+        const persisted = await enqueueMutation(async () => {
+          const prev = ledgerRef.current
+          const result = addEntry(prev, amount, new Date())
+          if (!result.added || !result.entry) {
+            return { ok: false as const, entry: null, ledger: prev }
+          }
+          const ok = await commitLedger(result.ledger, prev)
+          if (!ok) return { ok: false as const, entry: null, ledger: prev }
+          return { ok: true as const, entry: result.entry, ledger: result.ledger }
+        })
+
+        if (!persisted.ok || !persisted.entry) return false
 
         markJustSaved(amount)
-        const newStats = computeStats(result.ledger, result.entry.localDate)
+        const newStats = computeStats(persisted.ledger, persisted.entry.localDate)
         setLiveAnnouncement(`${formatINR(amount)} saved`)
         if (newStats.isComplete) {
-          void triggerCompleteAllHaptic(result.ledger.settings.haptics)
+          void triggerCompleteAllHaptic(persisted.ledger.settings.haptics)
           dismissUndo()
           setCelebrateComplete(true)
         } else {
-          void triggerSaveHaptic(result.ledger.settings.haptics)
-          showUndo(amount, result.entry.savedAt)
+          void triggerSaveHaptic(persisted.ledger.settings.haptics)
+          showUndo(amount, persisted.entry.savedAt)
+        }
+
+        // Optional native UPI handoff strictly after durable local write succeeds
+        if (shouldHandoffUpi(upiSnapshot) && isNativeAndroid()) {
+          const handoff = await openUpiPaymentHandoff({
+            vpa: upiSnapshot.vpa,
+            recipientName: upiSnapshot.recipientName || undefined,
+            amount,
+            preferredPackage: upiSnapshot.preferredPackage || undefined,
+          })
+          if (!handoff.launched) {
+            const detail =
+              handoff.reason === 'PREFERRED_APP_UNAVAILABLE'
+                ? `${formatINR(amount)} marked. Preferred UPI app unavailable.`
+                : `${formatINR(amount)} marked. Couldn’t open UPI app.`
+            setLiveAnnouncement(detail)
+            showUndo(amount, persisted.entry.savedAt, detail)
+          }
         }
         return true
-      })
+      } finally {
+        upiHandoffLockRef.current = false
+      }
     },
     [enqueueMutation, commitLedger, markJustSaved, showUndo, dismissUndo],
   )
+
+  const upiConfig = useMemo<UpiConfig>(
+    () => ledger.settings.upi ?? createDefaultUpiConfig(),
+    [ledger.settings.upi],
+  )
+
+  const shouldShowUpiOnboarding =
+    loadStatus === 'ready' && !upiConfig.onboardingCompleted
+
+  const saveUpiConfig = useCallback(
+    (next: {
+      vpa: string
+      recipientName: string
+      preferredPackage: string | null
+      preferredAppLabel: string | null
+      enabled?: boolean
+    }): Promise<boolean> => {
+      if (!hydratedRef.current) return Promise.resolve(false)
+      return enqueueMutation(async () => {
+        const prev = ledgerRef.current
+        const updated = applySettingsPatch(prev, {
+          upi: {
+            vpa: next.vpa,
+            recipientName: next.recipientName,
+            preferredPackage: next.preferredPackage,
+            preferredAppLabel: next.preferredAppLabel,
+            enabled: next.enabled ?? true,
+            onboardingCompleted: true,
+          },
+        })
+        return commitLedger(updated, prev)
+      })
+    },
+    [enqueueMutation, commitLedger],
+  )
+
+  const setUpiEnabled = useCallback(
+    (enabled: boolean): Promise<boolean> => {
+      if (!hydratedRef.current) return Promise.resolve(false)
+      return enqueueMutation(async () => {
+        const prev = ledgerRef.current
+        const currentUpi = prev.settings.upi ?? createDefaultUpiConfig()
+        const updated = applySettingsPatch(prev, {
+          upi: {
+            ...currentUpi,
+            enabled: currentUpi.vpa ? enabled : false,
+          },
+        })
+        return commitLedger(updated, prev)
+      })
+    },
+    [enqueueMutation, commitLedger],
+  )
+
+  const skipUpiOnboarding = useCallback(async (): Promise<void> => {
+    if (!hydratedRef.current) return
+    await enqueueMutation(async () => {
+      const prev = ledgerRef.current
+      const currentUpi = prev.settings.upi ?? createDefaultUpiConfig()
+      const updated = applySettingsPatch(prev, {
+        upi: {
+          ...currentUpi,
+          onboardingCompleted: true,
+        },
+      })
+      await commitLedger(updated, prev)
+    })
+  }, [enqueueMutation, commitLedger])
+
+  const removeUpiConfig = useCallback((): Promise<boolean> => {
+    if (!hydratedRef.current) return Promise.resolve(false)
+    return enqueueMutation(async () => {
+      const prev = ledgerRef.current
+      const updated = applySettingsPatch(prev, {
+        upi: {
+          ...createDefaultUpiConfig(),
+          onboardingCompleted: true,
+        },
+      })
+      return commitLedger(updated, prev)
+    })
+  }, [enqueueMutation, commitLedger])
 
   const removeAmount = useCallback(
     (amount: number, expectedSavedAt?: string): Promise<boolean> => {
@@ -523,7 +654,15 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
       return enqueueMutation(async () => {
         const prev = ledgerRef.current
         dismissUndo()
-        const ok = await commitLedger(nextLedger, prev)
+        // Never silently replace existing local UPI destination from a backup
+        const mergedLedger: LedgerV1 = {
+          ...nextLedger,
+          settings: {
+            ...nextLedger.settings,
+            upi: prev.settings.upi ?? createDefaultUpiConfig(),
+          },
+        }
+        const ok = await commitLedger(mergedLedger, prev)
         if (ok) {
           hydratedRef.current = true
           setLoadStatus('ready')
@@ -582,6 +721,12 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
       celebrateComplete,
       dismissCelebration: () => setCelebrateComplete(false),
       reminderPermission,
+      upiConfig,
+      shouldShowUpiOnboarding,
+      saveUpiConfig,
+      setUpiEnabled,
+      skipUpiOnboarding,
+      removeUpiConfig,
       saveAmount,
       undoLastSave,
       removeAmount,
@@ -609,6 +754,12 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
       justSavedAmount,
       celebrateComplete,
       reminderPermission,
+      upiConfig,
+      shouldShowUpiOnboarding,
+      saveUpiConfig,
+      setUpiEnabled,
+      skipUpiOnboarding,
+      removeUpiConfig,
       saveAmount,
       undoLastSave,
       removeAmount,

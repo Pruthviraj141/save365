@@ -15,6 +15,7 @@ import { ChallengeScreen } from '@/features/challenge/ChallengeScreen'
 import { EntryDetailSheet } from '@/features/challenge/EntryDetailSheet'
 import { InsightsScreen } from '@/features/insights/InsightsScreen'
 import { SettingsSheet } from '@/features/settings/SettingsSheet'
+import { UpiSetupSheet } from '@/features/upi/UpiSetupSheet'
 
 const SWIPE_SLOP_PX = 10
 const SWIPE_THRESHOLD_RATIO = 0.2
@@ -37,6 +38,10 @@ function Save365Shell() {
     undoLastSave,
     removeAmount,
     getEntry,
+    upiConfig,
+    shouldShowUpiOnboarding,
+    saveUpiConfig,
+    skipUpiOnboarding,
     celebrateComplete,
     dismissCelebration,
     retryLoad,
@@ -72,6 +77,7 @@ function Save365Shell() {
     removeConfirmOpen ||
     settingsOpen ||
     settingsNestedOpen ||
+    shouldShowUpiOnboarding ||
     celebrateComplete
 
   // Sync page width & track position when tab or viewport size changes
@@ -138,6 +144,10 @@ function Save365Shell() {
         setSettingsOpen(false)
         return
       }
+      if (shouldShowUpiOnboarding) {
+        void skipUpiOnboarding()
+        return
+      }
       if (celebrateComplete) {
         dismissCelebration()
         return
@@ -165,6 +175,8 @@ function Save365Shell() {
     detailOpen,
     settingsNestedOpen,
     settingsOpen,
+    shouldShowUpiOnboarding,
+    skipUpiOnboarding,
     celebrateComplete,
     dismissCelebration,
     activeTab,
@@ -379,14 +391,14 @@ function Save365Shell() {
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className="pointer-events-none fixed inset-x-0 bottom-[calc(74px+var(--safe-bottom))] z-30 flex justify-center px-4"
           >
-            <div className="pointer-events-auto flex w-full max-w-[360px] items-center justify-between gap-4 rounded-2xl bg-[var(--snackbar-bg)] px-4 py-2.5 text-[14px] text-[var(--snackbar-fg)]">
+            <div className="pointer-events-auto flex w-full max-w-[380px] items-center justify-between gap-4 rounded-2xl bg-[var(--snackbar-bg)] px-4 py-2.5 text-[14px] text-[var(--snackbar-fg)]">
               <span className="tabular-nums font-medium">
-                {formatINR(undoState.amount)} saved
+                {undoState.message ?? `${formatINR(undoState.amount)} saved`}
               </span>
               <button
                 type="button"
                 onClick={() => void undoLastSave()}
-                className="rounded-lg px-2 py-1 text-[14px] font-semibold text-[var(--snackbar-action)] transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-current"
+                className="shrink-0 rounded-lg px-2 py-1 text-[14px] font-semibold text-[var(--snackbar-action)] transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-current"
               >
                 Undo
               </button>
@@ -435,6 +447,20 @@ function Save365Shell() {
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         onNestedOverlayChange={setSettingsNestedOpen}
+      />
+
+      {/* First-launch optional UPI setup (shown once after hydration) */}
+      <UpiSetupSheet
+        open={shouldShowUpiOnboarding && !settingsOpen && !detailOpen}
+        mode="onboarding"
+        initialConfig={upiConfig}
+        onOpenChange={(open) => {
+          if (!open && shouldShowUpiOnboarding) {
+            void skipUpiOnboarding()
+          }
+        }}
+        onSave={async (next) => saveUpiConfig({ ...next, enabled: true })}
+        onSkip={skipUpiOnboarding}
       />
 
       {/* Restrained full-365 completion dialog */}

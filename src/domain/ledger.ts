@@ -5,6 +5,11 @@ import {
   isValidLocalDate,
   toCivilDayNumber,
 } from './dates'
+import {
+  createDefaultUpiConfig,
+  normalizeUpiConfig,
+  type UpiConfig,
+} from './upi'
 
 export const PREFERENCES_GROUP = 'Save365'
 export const LEDGER_KEY = 'ledger.v1'
@@ -27,6 +32,7 @@ export interface LedgerSettings {
   reminderEnabled: boolean
   reminderTime: string
   hideWidgetTotal: boolean
+  upi?: UpiConfig
 }
 
 export interface LedgerV1 {
@@ -93,11 +99,12 @@ export function isValidThemeMode(value: unknown): value is ThemeMode {
 
 export function createDefaultSettings(): LedgerSettings {
   return {
-    theme: 'system',
+    theme: 'light',
     haptics: true,
     reminderEnabled: true,
     reminderTime: DEFAULT_REMINDER_TIME,
     hideWidgetTotal: false,
+    upi: createDefaultUpiConfig(),
   }
 }
 
@@ -139,12 +146,17 @@ function normalizeSettings(raw: unknown): LedgerSettings | null {
   if (!isValidReminderTime(reminderTime)) return null
   if (typeof hideWidgetTotal !== 'boolean') return null
 
+  const upi =
+    raw.upi === undefined ? createDefaultUpiConfig() : normalizeUpiConfig(raw.upi)
+  if (!upi) return null
+
   return {
     theme,
     haptics,
     reminderEnabled,
     reminderTime,
     hideWidgetTotal,
+    upi,
   }
 }
 
@@ -408,6 +420,7 @@ export function computeStats(
 export function serializeBackupJson(
   ledger: LedgerV1,
   exportedAt: Date = new Date(),
+  options?: { includeUpi?: boolean },
 ): string {
   const entries: BackupEntry[] = Object.entries(ledger.entries)
     .map(([key, entry]) => ({
@@ -417,12 +430,23 @@ export function serializeBackupJson(
     }))
     .sort((a, b) => a.amount - b.amount)
 
+  const portableSettings: LedgerSettings = {
+    theme: ledger.settings.theme,
+    haptics: ledger.settings.haptics,
+    reminderEnabled: ledger.settings.reminderEnabled,
+    reminderTime: ledger.settings.reminderTime,
+    hideWidgetTotal: ledger.settings.hideWidgetTotal,
+    ...(options?.includeUpi && ledger.settings.upi
+      ? { upi: { ...ledger.settings.upi } }
+      : {}),
+  }
+
   const doc: BackupDocumentV1 = {
     app: 'Save365',
     version: SCHEMA_VERSION,
     exportedAt: exportedAt.toISOString(),
     entries,
-    settings: { ...ledger.settings },
+    settings: portableSettings,
   }
   return JSON.stringify(doc, null, 2)
 }

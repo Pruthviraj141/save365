@@ -12,6 +12,23 @@ export interface ImportBackupResult {
   cancelled?: boolean
 }
 
+export interface UpiAppInfo {
+  packageName: string
+  label: string
+}
+
+export interface OpenUpiPaymentOptions {
+  vpa: string
+  recipientName?: string
+  amount: number
+  preferredPackage?: string
+}
+
+export interface OpenUpiPaymentResult {
+  launched: boolean
+  reason?: string
+}
+
 export interface Save365NativePlugin {
   refreshWidgets(): Promise<void>
   setSystemBars(options: { dark: boolean; bgColor: string }): Promise<void>
@@ -19,9 +36,11 @@ export interface Save365NativePlugin {
   importBackup(): Promise<ImportBackupResult>
   consumeLaunchTab(): Promise<{ tab: LaunchTab }>
   openAppSettings(): Promise<void>
+  listUpiApps(): Promise<{ apps: UpiAppInfo[] }>
+  openUpiPayment(options: OpenUpiPaymentOptions): Promise<OpenUpiPaymentResult>
 }
 
-const Save365Native = registerPlugin<Save365NativePlugin>('Save365Native')
+export const Save365Native = registerPlugin<Save365NativePlugin>('Save365Native')
 
 export const isNativeAndroid = (): boolean =>
   Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'

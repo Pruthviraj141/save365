@@ -7,6 +7,14 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         tools:node="remove" />
 
+    <!-- Narrow package visibility for installed UPI payment apps only -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="upi" android:host="pay" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

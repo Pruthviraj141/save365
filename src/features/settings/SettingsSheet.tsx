@@ -1,4 +1,4 @@
-import { Download, RotateCcw, Upload } from 'lucide-react'
+import { Download, Pencil, RotateCcw, Smartphone, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useLedger } from '@/app/LedgerContext'
 import {
@@ -23,6 +23,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { formatINR } from '@/domain/amounts'
 import type { ParsedBackupPreview } from '@/domain/ledger'
+import { UpiSetupSheet } from '@/features/upi/UpiSetupSheet'
 import { isNativeAndroid, openNotificationSettings } from '@/platform/nativeBridge'
 
 interface SettingsSheetProps {
@@ -40,6 +41,10 @@ export function SettingsSheet({
     ledger,
     stats,
     reminderPermission,
+    upiConfig,
+    saveUpiConfig,
+    setUpiEnabled,
+    removeUpiConfig,
     updateSettings,
     exportBackup,
     pickBackupForRestore,
@@ -51,16 +56,43 @@ export function SettingsSheet({
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [restorePreview, setRestorePreview] = useState<ParsedBackupPreview | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
+  const [upiEditOpen, setUpiEditOpen] = useState(false)
+  const [upiRemoveOpen, setUpiRemoveOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+
+  const syncNested = (nextRestore: ParsedBackupPreview | null, nextReset: boolean, nextUpiEdit: boolean, nextUpiRemove: boolean) => {
+    onNestedOverlayChange(Boolean(nextRestore) || nextReset || nextUpiEdit || nextUpiRemove)
+  }
 
   const setRestoreOpen = (next: ParsedBackupPreview | null) => {
     setRestorePreview(next)
-    onNestedOverlayChange(Boolean(next) || resetOpen)
+    syncNested(next, resetOpen, upiEditOpen, upiRemoveOpen)
   }
 
   const setResetDialogOpen = (next: boolean) => {
     setResetOpen(next)
-    onNestedOverlayChange(next || Boolean(restorePreview))
+    syncNested(restorePreview, next, upiEditOpen, upiRemoveOpen)
+  }
+
+  const setUpiEditSheetOpen = (next: boolean) => {
+    setUpiEditOpen(next)
+    syncNested(restorePreview, resetOpen, next, upiRemoveOpen)
+  }
+
+  const setUpiRemoveDialogOpen = (next: boolean) => {
+    setUpiRemoveOpen(next)
+    syncNested(restorePreview, resetOpen, upiEditOpen, next)
+  }
+
+  const handleConfirmRemoveUpi = async () => {
+    setBusy(true)
+    try {
+      const ok = await removeUpiConfig()
+      setStatusMessage(ok ? 'UPI destination removed. Savings history kept.' : 'Could not remove UPI settings.')
+      setUpiRemoveDialogOpen(false)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const handleReminderToggle = async (checked: boolean) => {
@@ -167,6 +199,64 @@ export function SettingsSheet({
                 {statusMessage}
               </div>
             )}
+
+            {/* UPI / Savings Account */}
+            <div className="py-5 border-b border-border space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <Smartphone className="size-4 text-primary" strokeWidth={2} />
+                    <span className="text-[14px] font-medium text-foreground">
+                      UPI / Savings account
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                    {upiConfig.vpa
+                      ? `${upiConfig.vpa} · ${upiConfig.preferredPackage ? (upiConfig.preferredAppLabel ?? upiConfig.preferredPackage) : 'Ask every time'}`
+                      : 'Manual mode — no UPI destination configured.'}
+                  </p>
+                </div>
+                {upiConfig.vpa && (
+                  <Switch
+                    id="pref-upi-enabled"
+                    aria-label="Enable UPI handoff"
+                    checked={upiConfig.enabled}
+                    onCheckedChange={(checked) => void setUpiEnabled(checked)}
+                  />
+                )}
+              </div>
+
+              <p className="text-[12px] leading-relaxed text-muted-foreground">
+                Tapping an amount marks it and opens your UPI app. Transfers aren’t verified by Save365. Undo the mark if you don’t complete the payment.
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setUpiEditSheetOpen(true)}
+                  className="h-9 gap-1.5 rounded-xl border-border bg-transparent text-foreground"
+                >
+                  <Pencil className="size-3.5" />
+                  {upiConfig.vpa ? 'Edit' : 'Add UPI ID'}
+                </Button>
+                {upiConfig.vpa && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => setUpiRemoveDialogOpen(true)}
+                    className="h-9 gap-1.5 rounded-xl border-border bg-transparent text-destructive hover:bg-muted hover:text-destructive"
+                  >
+                    <Trash2 className="size-3.5" />
+                    Remove
+                  </Button>
+                )}
+              </div>
+            </div>
 
             {/* Feedback & Privacy */}
             <div className="divide-y divide-border border-b border-border pt-1">
@@ -336,12 +426,54 @@ export function SettingsSheet({
                 Reset saved entries
               </Button>
               <p className="text-[12px] text-muted-foreground">
-                Everything stays strictly on this device. Export a backup before uninstalling or switching phones.
+                Everything stays strictly on this device. Exported backups exclude your UPI ID for privacy. Export before uninstalling or switching phones.
               </p>
             </div>
           </div>
         </SheetContent>
       </Sheet>
+
+      {/* UPI Edit / Add Sheet */}
+      <UpiSetupSheet
+        open={upiEditOpen}
+        mode="edit"
+        initialConfig={upiConfig}
+        onOpenChange={setUpiEditSheetOpen}
+        onSave={async (next) => {
+          const ok = await saveUpiConfig({ ...next, enabled: true })
+          setStatusMessage(ok ? `Saved UPI destination ${next.vpa}.` : 'Could not save UPI settings.')
+          return ok
+        }}
+      />
+
+      {/* Remove UPI Destination Confirmation */}
+      <AlertDialog open={upiRemoveOpen} onOpenChange={setUpiRemoveDialogOpen}>
+        <AlertDialogContent className="rounded-[22px] border border-border bg-surface p-5 shadow-none ring-0">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-lg font-semibold text-foreground">
+              Remove UPI destination?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-muted-foreground">
+              This clears your saved UPI ID and preferred app and returns to manual mode. All your saved blocks and history stay intact.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-2 -mx-5 -mb-5 rounded-b-[22px] border-t border-border bg-transparent p-4">
+            <AlertDialogCancel className="h-10 rounded-xl border-border bg-transparent text-foreground">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy}
+              onClick={(e) => {
+                e.preventDefault()
+                void handleConfirmRemoveUpi()
+              }}
+              className="h-10 rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {busy ? 'Removing...' : 'Remove UPI'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Restore Preview Confirmation */}
       <AlertDialog

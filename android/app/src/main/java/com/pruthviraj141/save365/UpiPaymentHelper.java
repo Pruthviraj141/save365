@@ -1,0 +1,92 @@
+package com.pruthviraj141.save365;
+
+import android.net.Uri;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+public final class UpiPaymentHelper {
+    public static final int MIN_AMOUNT = 1;
+    public static final int MAX_AMOUNT = 365;
+    public static final int MAX_VPA_LENGTH = 100;
+    public static final int MAX_LABEL_LENGTH = 60;
+    public static final String DEFAULT_RECIPIENT_LABEL = "Savings account";
+    public static final String TRANSACTION_NOTE = "Save365 savings";
+
+    private static final Pattern LOCAL_PART_RE = Pattern.compile("^[A-Za-z0-9._-]{1,64}$");
+    private static final Pattern HANDLE_PART_RE = Pattern.compile(
+        "^[A-Za-z0-9][A-Za-z0-9.-]{0,38}[A-Za-z0-9]$"
+    );
+    private static final Pattern PACKAGE_NAME_RE = Pattern.compile(
+        "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$"
+    );
+    private static final Pattern FORBIDDEN_CHARS_RE = Pattern.compile(
+        "[\\s\\u0000-\\u001F\\u007F?#&=/\\\\:;,<>\"'`%]"
+    );
+
+    private UpiPaymentHelper() {}
+
+    public static String validateVpa(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty() || trimmed.length() > MAX_VPA_LENGTH) return null;
+        if (FORBIDDEN_CHARS_RE.matcher(trimmed).find()) return null;
+
+        int at = trimmed.indexOf('@');
+        if (at <= 0 || trimmed.indexOf('@', at + 1) != -1) return null;
+
+        String local = trimmed.substring(0, at);
+        String handle = trimmed.substring(at + 1);
+        if (local.isEmpty() || handle.isEmpty()) return null;
+        if (!LOCAL_PART_RE.matcher(local).matches()) return null;
+        if (!HANDLE_PART_RE.matcher(handle).matches()) return null;
+        return trimmed;
+    }
+
+    public static String formatAmount(int amount) {
+        if (amount < MIN_AMOUNT || amount > MAX_AMOUNT) return null;
+        return String.format(Locale.ROOT, "%d.00", amount);
+    }
+
+    public static String sanitizeLabel(String raw) {
+        if (raw == null) return "";
+        StringBuilder sb = new StringBuilder(Math.min(raw.length(), MAX_LABEL_LENGTH));
+        boolean lastSpace = true;
+        for (int i = 0; i < raw.length() && sb.length() < MAX_LABEL_LENGTH; i++) {
+            char c = raw.charAt(i);
+            boolean space = (c <= 0x1F || c == 0x7F || Character.isWhitespace(c));
+            if (space) {
+                if (!lastSpace) {
+                    sb.append(' ');
+                    lastSpace = true;
+                }
+            } else {
+                sb.append(c);
+                lastSpace = false;
+            }
+        }
+        return sb.toString().trim();
+    }
+
+    public static boolean isValidPackageName(String pkg) {
+        return pkg != null && pkg.length() <= 150 && PACKAGE_NAME_RE.matcher(pkg).matches();
+    }
+
+    public static Uri buildUpiUri(String rawVpa, String rawRecipientName, int amount) {
+        String validVpa = validateVpa(rawVpa);
+        String formattedAmount = formatAmount(amount);
+        if (validVpa == null || formattedAmount == null) return null;
+
+        String cleanLabel = sanitizeLabel(rawRecipientName);
+        String pn = cleanLabel.isEmpty() ? DEFAULT_RECIPIENT_LABEL : cleanLabel;
+
+        return new Uri.Builder()
+            .scheme("upi")
+            .authority("pay")
+            .appendQueryParameter("pa", validVpa)
+            .appendQueryParameter("pn", pn)
+            .appendQueryParameter("am", formattedAmount)
+            .appendQueryParameter("cu", "INR")
+            .appendQueryParameter("tn", TRANSACTION_NOTE)
+            .build();
+    }
+}
