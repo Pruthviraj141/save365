@@ -19,9 +19,15 @@ export interface UpiAppInfo {
 
 export interface OpenUpiPaymentOptions {
   vpa: string
-  recipientName?: string
   amount: number
   preferredPackage?: string
+}
+
+export interface ShareUpiQrOptions {
+  base64Png?: string
+  amount: number
+  preferredPackage?: string
+  useSavedQr?: boolean
 }
 
 export interface OpenUpiPaymentResult {
@@ -37,7 +43,12 @@ export interface Save365NativePlugin {
   consumeLaunchTab(): Promise<{ tab: LaunchTab }>
   openAppSettings(): Promise<void>
   listUpiApps(): Promise<{ apps: UpiAppInfo[] }>
+  listUpiShareApps(): Promise<{ apps: UpiAppInfo[] }>
   openUpiPayment(options: OpenUpiPaymentOptions): Promise<OpenUpiPaymentResult>
+  shareUpiQrImage(options: ShareUpiQrOptions): Promise<OpenUpiPaymentResult>
+  saveUpiQrImage(options: { base64Png: string }): Promise<{ saved: boolean }>
+  getUpiQrImage(): Promise<{ base64Png: string | null }>
+  deleteUpiQrImage(): Promise<{ deleted: boolean }>
 }
 
 export const Save365Native = registerPlugin<Save365NativePlugin>('Save365Native')

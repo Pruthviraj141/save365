@@ -7,11 +7,15 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         tools:node="remove" />
 
-    <!-- Narrow package visibility for installed UPI payment apps only -->
+    <!-- Narrow package visibility for UPI apps and PNG QR sharing only -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="upi" android:host="pay" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="image/png" />
         </intent>
     </queries>
 

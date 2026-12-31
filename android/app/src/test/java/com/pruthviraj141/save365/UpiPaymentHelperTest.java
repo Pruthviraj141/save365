@@ -18,6 +18,7 @@ public class UpiPaymentHelperTest {
         assertNull(UpiPaymentHelper.validateVpa("bad space@okaxis"));
         assertNull(UpiPaymentHelper.validateVpa("@missinglocal"));
         assertNull(UpiPaymentHelper.validateVpa("missinghandle@"));
+        assertNull(UpiPaymentHelper.validateVpa("x@a"));
     }
 
     @Test
@@ -31,10 +32,18 @@ public class UpiPaymentHelperTest {
     }
 
     @Test
-    public void validatesPackageNamesAndSanitizesLabels() {
+    public void validatesPackageNamesLabelsAndPngHeader() {
+        assertTrue(UpiPaymentHelper.isValidPackageName("net.one97.paytm"));
         assertTrue(UpiPaymentHelper.isValidPackageName("com.google.android.apps.nbu.paisa.user"));
         assertFalse(UpiPaymentHelper.isValidPackageName("not a package"));
         assertFalse(UpiPaymentHelper.isValidPackageName("singleword"));
         assertEquals("Main Savings Jar", UpiPaymentHelper.sanitizeLabel("  Main\nSavings   Jar  "));
+
+        byte[] validPng = new byte[] {
+            (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00
+        };
+        assertTrue(UpiPaymentHelper.isValidPngBytes(validPng));
+        assertFalse(UpiPaymentHelper.isValidPngBytes(new byte[] { 0x01, 0x02, 0x03 }));
+        assertFalse(UpiPaymentHelper.isValidPngBytes(null));
     }
 }

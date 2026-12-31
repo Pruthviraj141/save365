@@ -2,16 +2,23 @@ import { isValidAmount } from './amounts'
 
 export const MAX_VPA_LENGTH = 100
 export const MAX_RECIPIENT_NAME_LENGTH = 60
+export const MAX_QR_IMAGE_BYTES = 2 * 1024 * 1024
+
+export type UpiHandoffMode = 'qr-share' | 'direct-link'
 
 export interface UpiConfig {
   /** Exact trimmed recipient VPA (e.g. savings@bank), or null when not configured */
   vpa: string | null
-  /** Optional user-entered destination label (not bank-verified) */
+  /** Optional user-entered destination label (UI display only — never sent in minimal UPI URI) */
   recipientName: string
   /** Preferred installed Android package name, or null for "Ask every time" */
   preferredPackage: string | null
   /** Optional display label for the preferred app */
   preferredAppLabel: string | null
+  /** Whether the user uploaded a personal QR image to private app storage */
+  qrSaved: boolean
+  /** Payment handoff strategy: 'qr-share' (default, best for Paytm/GPay) or 'direct-link' */
+  handoffMode: UpiHandoffMode
   /** When false, pauses handoff while retaining saved UPI configuration */
   enabled: boolean
   /** Persisted after user completes or skips first-launch optional setup */
@@ -45,6 +52,8 @@ export function createDefaultUpiConfig(): UpiConfig {
     recipientName: '',
     preferredPackage: null,
     preferredAppLabel: null,
+    qrSaved: false,
+    handoffMode: 'qr-share',
     enabled: false,
     onboardingCompleted: false,
   }
@@ -134,24 +143,22 @@ export function formatUpiAmount(amount: number): string | null {
 }
 
 /**
- * Pure URI query helper for automated unit tests (mirrors native android.net.Uri.Builder).
+ * Builds the minimal personal UPI URI containing ONLY pa, am, and cu=INR.
+ * Intentionally omits pn (spoofable name) and tn (note) to reduce false
+ * unverified-merchant / spam triggers in Paytm and Google Pay.
  */
-export function buildUpiPaymentUriForTest(params: {
+export function buildMinimalUpiUri(params: {
   vpa: string
-  recipientName?: string
   amount: number
 }): string | null {
   const checkedVpa = validateUpiId(params.vpa)
   if (!checkedVpa.ok) return null
   const formattedAmount = formatUpiAmount(params.amount)
   if (!formattedAmount) return null
-  const pn = normalizeRecipientName(params.recipientName ?? '') || 'Savings account'
   const query = new URLSearchParams({
     pa: checkedVpa.value,
-    pn,
     am: formattedAmount,
     cu: 'INR',
-    tn: 'Save365 savings',
   })
   return `upi://pay?${query.toString()}`
 }
@@ -187,6 +194,13 @@ export function normalizeUpiConfig(raw: unknown): UpiConfig | null {
     preferredAppLabel = normalizeRecipientName(obj.preferredAppLabel) || null
   }
 
+  const qrSaved = obj.qrSaved === undefined ? defaults.qrSaved : obj.qrSaved
+  if (typeof qrSaved !== 'boolean') return null
+
+  const handoffMode =
+    obj.handoffMode === undefined ? defaults.handoffMode : obj.handoffMode
+  if (handoffMode !== 'qr-share' && handoffMode !== 'direct-link') return null
+
   const enabled = obj.enabled === undefined ? defaults.enabled : obj.enabled
   const onboardingCompleted =
     obj.onboardingCompleted === undefined
@@ -202,11 +216,17 @@ export function normalizeUpiConfig(raw: unknown): UpiConfig | null {
     recipientName,
     preferredPackage,
     preferredAppLabel,
-    enabled: vpa !== null ? enabled : false,
+    qrSaved,
+    handoffMode,
+    enabled: vpa !== null || qrSaved ? enabled : false,
     onboardingCompleted,
   }
 }
 
-export function shouldHandoffUpi(config: UpiConfig | undefined): config is UpiConfig & { vpa: string } {
-  return Boolean(config && config.enabled && config.vpa && validateUpiId(config.vpa).ok)
+export function shouldHandoffUpi(
+  config: UpiConfig | undefined,
+): config is UpiConfig {
+  if (!config || !config.enabled) return false
+  if (config.vpa && validateUpiId(config.vpa).ok) return true
+  return config.handoffMode === 'qr-share' && config.qrSaved
 }

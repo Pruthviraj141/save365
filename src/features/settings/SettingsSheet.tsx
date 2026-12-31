@@ -211,12 +211,12 @@ export function SettingsSheet({
                     </span>
                   </div>
                   <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                    {upiConfig.vpa
-                      ? `${upiConfig.vpa} · ${upiConfig.preferredPackage ? (upiConfig.preferredAppLabel ?? upiConfig.preferredPackage) : 'Ask every time'}`
-                      : 'Manual mode — no UPI destination configured.'}
+                    {upiConfig.vpa || upiConfig.qrSaved
+                      ? `${upiConfig.vpa ?? 'No UPI ID'}${upiConfig.qrSaved ? ' · QR saved' : ''} · ${upiConfig.handoffMode === 'qr-share' ? 'Share ₹ QR' : 'Minimal link'} · ${upiConfig.preferredPackage ? (upiConfig.preferredAppLabel ?? upiConfig.preferredPackage) : 'Ask every time'}`
+                      : 'Manual mode — add your UPI ID & QR code to auto-share on tap.'}
                   </p>
                 </div>
-                {upiConfig.vpa && (
+                {(upiConfig.vpa || upiConfig.qrSaved) && (
                   <Switch
                     id="pref-upi-enabled"
                     aria-label="Enable UPI handoff"
@@ -227,7 +227,7 @@ export function SettingsSheet({
               </div>
 
               <p className="text-[12px] leading-relaxed text-muted-foreground">
-                Tapping an amount marks it and opens your UPI app. Transfers aren’t verified by Save365. Undo the mark if you don’t complete the payment.
+                Tapping an amount marks it and shares a minimal <span className="font-medium">pa / am / cu=INR</span> QR straight to your payment app. Transfers aren’t verified by Save365.
               </p>
 
               <div className="flex flex-wrap gap-2">
@@ -240,9 +240,9 @@ export function SettingsSheet({
                   className="h-9 gap-1.5 rounded-xl border-border bg-transparent text-foreground"
                 >
                   <Pencil className="size-3.5" />
-                  {upiConfig.vpa ? 'Edit' : 'Add UPI ID'}
+                  {upiConfig.vpa || upiConfig.qrSaved ? 'Edit UPI & QR' : 'Add UPI & QR'}
                 </Button>
-                {upiConfig.vpa && (
+                {(upiConfig.vpa || upiConfig.qrSaved) && (
                   <Button
                     type="button"
                     variant="outline"
@@ -441,7 +441,7 @@ export function SettingsSheet({
         onOpenChange={setUpiEditSheetOpen}
         onSave={async (next) => {
           const ok = await saveUpiConfig({ ...next, enabled: true })
-          setStatusMessage(ok ? `Saved UPI destination ${next.vpa}.` : 'Could not save UPI settings.')
+          setStatusMessage(ok ? `Saved UPI & QR (${next.vpa}).` : 'Could not save UPI settings.')
           return ok
         }}
       />

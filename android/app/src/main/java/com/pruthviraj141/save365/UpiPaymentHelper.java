@@ -9,8 +9,11 @@ public final class UpiPaymentHelper {
     public static final int MAX_AMOUNT = 365;
     public static final int MAX_VPA_LENGTH = 100;
     public static final int MAX_LABEL_LENGTH = 60;
-    public static final String DEFAULT_RECIPIENT_LABEL = "Savings account";
-    public static final String TRANSACTION_NOTE = "Save365 savings";
+    public static final int MAX_QR_BYTES = 3 * 1024 * 1024;
+
+    private static final byte[] PNG_MAGIC = new byte[] {
+        (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+    };
 
     private static final Pattern LOCAL_PART_RE = Pattern.compile("^[A-Za-z0-9._-]{1,64}$");
     private static final Pattern HANDLE_PART_RE = Pattern.compile(
@@ -71,22 +74,34 @@ public final class UpiPaymentHelper {
         return pkg != null && pkg.length() <= 150 && PACKAGE_NAME_RE.matcher(pkg).matches();
     }
 
-    public static Uri buildUpiUri(String rawVpa, String rawRecipientName, int amount) {
+    /**
+     * Checks PNG magic header and max size cap before writing untrusted bytes.
+     */
+    public static boolean isValidPngBytes(byte[] bytes) {
+        if (bytes == null || bytes.length < PNG_MAGIC.length || bytes.length > MAX_QR_BYTES) {
+            return false;
+        }
+        for (int i = 0; i < PNG_MAGIC.length; i++) {
+            if (bytes[i] != PNG_MAGIC[i]) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Builds the minimal personal UPI URI containing ONLY pa, am, and cu=INR.
+     * Omits pn and tn to minimize false unverified-merchant / spam alerts.
+     */
+    public static Uri buildMinimalUpiUri(String rawVpa, int amount) {
         String validVpa = validateVpa(rawVpa);
         String formattedAmount = formatAmount(amount);
         if (validVpa == null || formattedAmount == null) return null;
-
-        String cleanLabel = sanitizeLabel(rawRecipientName);
-        String pn = cleanLabel.isEmpty() ? DEFAULT_RECIPIENT_LABEL : cleanLabel;
 
         return new Uri.Builder()
             .scheme("upi")
             .authority("pay")
             .appendQueryParameter("pa", validVpa)
-            .appendQueryParameter("pn", pn)
             .appendQueryParameter("am", formattedAmount)
             .appendQueryParameter("cu", "INR")
-            .appendQueryParameter("tn", TRANSACTION_NOTE)
             .build();
     }
 }

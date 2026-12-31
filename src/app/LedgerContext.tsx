@@ -29,6 +29,7 @@ import {
   createDefaultUpiConfig,
   shouldHandoffUpi,
   type UpiConfig,
+  type UpiHandoffMode,
 } from '@/domain/upi'
 import {
   triggerCompleteAllHaptic,
@@ -49,7 +50,11 @@ import {
   syncDailyReminder,
 } from '@/platform/reminders'
 import { loadLedger, persistLedger } from '@/platform/storage'
-import { openUpiPaymentHandoff } from '@/platform/upi'
+import {
+  deletePersonalQrImage,
+  openUpiPaymentHandoff,
+  shareUpiQrHandoff,
+} from '@/platform/upi'
 
 export type AppTab = 'challenge' | 'insights'
 
@@ -80,10 +85,12 @@ interface LedgerContextValue {
   upiConfig: UpiConfig
   shouldShowUpiOnboarding: boolean
   saveUpiConfig: (next: {
-    vpa: string
+    vpa: string | null
     recipientName: string
     preferredPackage: string | null
     preferredAppLabel: string | null
+    qrSaved: boolean
+    handoffMode: UpiHandoffMode
     enabled?: boolean
   }) => Promise<boolean>
   setUpiEnabled: (enabled: boolean) => Promise<boolean>
@@ -425,17 +432,26 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
 
         // Optional native UPI handoff strictly after durable local write succeeds
         if (shouldHandoffUpi(upiSnapshot) && isNativeAndroid()) {
-          const handoff = await openUpiPaymentHandoff({
-            vpa: upiSnapshot.vpa,
-            recipientName: upiSnapshot.recipientName || undefined,
-            amount,
-            preferredPackage: upiSnapshot.preferredPackage || undefined,
-          })
+          const handoff =
+            upiSnapshot.handoffMode === 'direct-link' && upiSnapshot.vpa
+              ? await openUpiPaymentHandoff({
+                  vpa: upiSnapshot.vpa,
+                  amount,
+                  preferredPackage: upiSnapshot.preferredPackage || undefined,
+                })
+              : await shareUpiQrHandoff({
+                  vpa: upiSnapshot.vpa,
+                  qrSaved: upiSnapshot.qrSaved,
+                  amount,
+                  preferredPackage: upiSnapshot.preferredPackage || undefined,
+                })
           if (!handoff.launched) {
             const detail =
               handoff.reason === 'PREFERRED_APP_UNAVAILABLE'
                 ? `${formatINR(amount)} marked. Preferred UPI app unavailable.`
-                : `${formatINR(amount)} marked. Couldn’t open UPI app.`
+                : upiSnapshot.handoffMode === 'qr-share'
+                  ? `${formatINR(amount)} marked. Couldn’t share QR to UPI app.`
+                  : `${formatINR(amount)} marked. Couldn’t open UPI app.`
             setLiveAnnouncement(detail)
             showUndo(amount, persisted.entry.savedAt, detail)
           }
@@ -458,10 +474,12 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
 
   const saveUpiConfig = useCallback(
     (next: {
-      vpa: string
+      vpa: string | null
       recipientName: string
       preferredPackage: string | null
       preferredAppLabel: string | null
+      qrSaved: boolean
+      handoffMode: UpiHandoffMode
       enabled?: boolean
     }): Promise<boolean> => {
       if (!hydratedRef.current) return Promise.resolve(false)
@@ -473,6 +491,8 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
             recipientName: next.recipientName,
             preferredPackage: next.preferredPackage,
             preferredAppLabel: next.preferredAppLabel,
+            qrSaved: next.qrSaved,
+            handoffMode: next.handoffMode,
             enabled: next.enabled ?? true,
             onboardingCompleted: true,
           },
@@ -526,7 +546,11 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
           onboardingCompleted: true,
         },
       })
-      return commitLedger(updated, prev)
+      const ok = await commitLedger(updated, prev)
+      if (ok) {
+        await deletePersonalQrImage()
+      }
+      return ok
     })
   }, [enqueueMutation, commitLedger])
 
