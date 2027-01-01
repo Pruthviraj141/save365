@@ -2,9 +2,7 @@ package com.pruthviraj141.save365;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import java.text.NumberFormat;
 import java.util.Iterator;
-import java.util.Locale;
 import org.json.JSONObject;
 
 public final class WidgetLedgerReader {
@@ -101,8 +99,23 @@ public final class WidgetLedgerReader {
     }
 
     public static String formatINR(int amount) {
-        NumberFormat nf = NumberFormat.getIntegerInstance(new Locale("en", "IN"));
-        return "₹" + nf.format(amount);
+        if (amount < 0) return "-₹" + formatIndianDigits(-amount);
+        return "₹" + formatIndianDigits(amount);
+    }
+
+    private static String formatIndianDigits(int value) {
+        String digits = Integer.toString(value);
+        int len = digits.length();
+        if (len <= 3) return digits;
+        StringBuilder sb = new StringBuilder(len + (len - 1) / 2);
+        int lead = len - 3;
+        int firstGroup = lead % 2 == 0 ? 2 : 1;
+        sb.append(digits, 0, firstGroup);
+        for (int i = firstGroup; i < lead; i += 2) {
+            sb.append(',').append(digits, i, i + 2);
+        }
+        sb.append(',').append(digits, lead, len);
+        return sb.toString();
     }
 }
 
