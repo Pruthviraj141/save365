@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="0 / 365 blocks"
+                android:text="0 / 100 blocks"
                 android:textColor="@color/save365_text_muted"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -62,7 +62,7 @@
         android:layout_width="match_parent"
         android:layout_height="6dp"
         android:layout_marginTop="12dp"
-        android:max="66795"
+        android:max="101000"
         android:progress="0"
         android:progressDrawable="@drawable/widget_progress" />
 </LinearLayout>

@@ -2,7 +2,7 @@ import { Check, Settings, Shuffle, Sparkles } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLedger } from '@/app/LedgerContext'
-import { AMOUNTS, formatINR, TARGET } from '@/domain/amounts'
+import { AMOUNTS, BLOCK_COUNT, formatINR, STEP_AMOUNT, TARGET } from '@/domain/amounts'
 import {
   addCalendarDays,
   formatMonthLong,
@@ -22,17 +22,17 @@ interface InsightsScreenProps {
 const MILESTONES = [
   { label: '₹10k', amount: 10000 },
   { label: '₹25k', amount: 25000 },
-  { label: 'Halfway', amount: 33398 },
-  { label: '₹50k', amount: 50000 },
+  { label: 'Halfway', amount: 50500 },
+  { label: '₹75k', amount: 75000 },
   { label: 'Goal', amount: TARGET },
 ] as const
 
 const TIERS = [
-  { label: '₹1–75', min: 1, max: 75 },
-  { label: '₹76–150', min: 76, max: 150 },
-  { label: '₹151–225', min: 151, max: 225 },
-  { label: '₹226–300', min: 226, max: 300 },
-  { label: '₹301–365', min: 301, max: 365 },
+  { label: '₹20–400', min: 20, max: 400 },
+  { label: '₹420–800', min: 420, max: 800 },
+  { label: '₹820–1200', min: 820, max: 1200 },
+  { label: '₹1220–1600', min: 1220, max: 1600 },
+  { label: '₹1620–2000', min: 1620, max: 2000 },
 ] as const
 
 function useAnimatedInteger(target: number, isActive: boolean): number {
@@ -154,9 +154,9 @@ export function InsightsScreen({
   // Tier breakdown
   const tierStats = useMemo(() => {
     return TIERS.map((tier) => {
-      const totalInTier = tier.max - tier.min + 1
+      const totalInTier = (tier.max - tier.min) / STEP_AMOUNT + 1
       let done = 0
-      for (let amt = tier.min; amt <= tier.max; amt++) {
+      for (let amt = tier.min; amt <= tier.max; amt += STEP_AMOUNT) {
         if (Object.prototype.hasOwnProperty.call(ledger.entries, String(amt))) {
           done += 1
         }
@@ -219,7 +219,7 @@ export function InsightsScreen({
               Insights
             </h1>
             <p className="mt-1 text-[12.5px] text-muted-foreground">
-              Your personal ₹66,795 savings journal
+              Your personal {formatINR(TARGET)} savings journal
             </p>
           </div>
           <button
@@ -274,7 +274,7 @@ export function InsightsScreen({
                     : `${animatedCompleted}`}
                 </span>
                 <span className="text-[14px] tabular-nums text-muted-foreground">
-                  {heroMode === 'money' ? `of ${formatINR(TARGET)}` : 'of 365 blocks'}
+                  {heroMode === 'money' ? `of ${formatINR(TARGET)}` : `of ${BLOCK_COUNT} blocks`}
                 </span>
               </div>
 
@@ -364,7 +364,7 @@ export function InsightsScreen({
             <p className="mt-2.5 text-center text-[12px] text-muted-foreground tabular-nums">
               {nextMilestone
                 ? `${formatINR(nextMilestone.amount - stats.totalSaved)} away from ${nextMilestone.label}`
-                : 'Every milestone reached — ₹66,795 complete'}
+                : `Every milestone reached — ${formatINR(TARGET)} complete`}
             </p>
           </div>
         </motion.div>
@@ -397,7 +397,7 @@ export function InsightsScreen({
 
           {activePick === null ? (
             <p className="mt-3 text-[13px] text-muted-foreground">
-              All 365 envelopes are sealed. Nothing left to pick.
+              All {BLOCK_COUNT} blocks are sealed. Nothing left to pick.
             </p>
           ) : (
             <div className="mt-3 flex items-center justify-between gap-3">
@@ -409,17 +409,17 @@ export function InsightsScreen({
                     animate={{ rotateX: 0, opacity: 1, scale: 1 }}
                     exit={{ rotateX: 75, opacity: 0, scale: 0.9 }}
                     transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-                    className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-tile-border bg-tile font-display text-[19px] font-semibold tabular-nums text-foreground"
+                    className="flex h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border border-tile-border bg-tile px-2 font-display text-[17px] font-semibold tabular-nums text-foreground"
                   >
                     ₹{activePick}
                   </motion.div>
                 </AnimatePresence>
                 <div className="min-w-0">
                   <div className="text-[13px] font-medium text-foreground">
-                    Envelope #{activePick} is open
+                    ₹{activePick} block is open
                   </div>
                   <div className="text-[12px] text-muted-foreground">
-                    {availableAmounts.length} envelopes left to choose
+                    {availableAmounts.length} {availableAmounts.length === 1 ? 'block' : 'blocks'} left to choose
                   </div>
                 </div>
               </div>
@@ -523,13 +523,13 @@ export function InsightsScreen({
               Envelope tiers
             </h2>
             <span className="text-[12px] text-muted-foreground tabular-nums">
-              {stats.completedCount} / 365
+              {stats.completedCount} / {BLOCK_COUNT}
             </span>
           </div>
           <div className="space-y-2.5">
             {tierStats.map((tier, idx) => (
               <div key={tier.label} className="flex items-center gap-3">
-                <span className="w-16 shrink-0 text-[12px] font-medium tabular-nums text-muted-foreground">
+                <span className="w-[74px] shrink-0 text-[12px] font-medium tabular-nums text-muted-foreground">
                   {tier.label}
                 </span>
                 <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-tile">
@@ -632,7 +632,7 @@ export function InsightsScreen({
 
           {recentHistory.length === 0 ? (
             <p className="py-4 text-[14px] text-muted-foreground">
-              No saved blocks yet. Tap any amount from ₹1 to ₹365 on Challenge whenever you set money aside.
+              No saved blocks yet. Tap any amount from ₹20 to ₹2,000 on Challenge whenever you set money aside.
             </p>
           ) : (
             <ul className="divide-y divide-border">

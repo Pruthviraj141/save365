@@ -10,8 +10,11 @@ import org.json.JSONObject;
 public final class WidgetLedgerReader {
     public static final String PREFERENCES_GROUP = "Save365";
     public static final String LEDGER_KEY = "ledger.v1";
-    public static final int TARGET_AMOUNT = 66795;
-    public static final int TOTAL_BLOCKS = 365;
+    public static final int TARGET_AMOUNT = 101000;
+    public static final int TOTAL_BLOCKS = 100;
+    public static final int MIN_AMOUNT = 20;
+    public static final int MAX_AMOUNT = 2000;
+    public static final int STEP_AMOUNT = 20;
 
     public static final class Snapshot {
         public final int totalSaved;
@@ -87,14 +90,14 @@ public final class WidgetLedgerReader {
     }
 
     public static int parseCanonicalAmount(String key) {
-        if (key == null || key.isEmpty() || key.length() > 3) return -1;
+        if (key == null || key.isEmpty() || key.length() > 4) return -1;
         if (key.charAt(0) < '1' || key.charAt(0) > '9') return -1;
         for (int i = 1; i < key.length(); i++) {
             char c = key.charAt(i);
             if (c < '0' || c > '9') return -1;
         }
         int val = Integer.parseInt(key);
-        return (val >= 1 && val <= TOTAL_BLOCKS) ? val : -1;
+        return (val >= MIN_AMOUNT && val <= MAX_AMOUNT && val % STEP_AMOUNT == 0) ? val : -1;
     }
 
     public static String formatINR(int amount) {

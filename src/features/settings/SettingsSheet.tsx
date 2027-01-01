@@ -21,7 +21,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
-import { formatINR } from '@/domain/amounts'
+import { BLOCK_COUNT, formatINR } from '@/domain/amounts'
 import type { ParsedBackupPreview } from '@/domain/ledger'
 import { UpiSetupSheet } from '@/features/upi/UpiSetupSheet'
 import { isNativeAndroid, openNotificationSettings } from '@/platform/nativeBridge'
@@ -305,7 +305,7 @@ export function SettingsSheet({
                     </Label>
                     <span className="rounded-full bg-tile px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                       {stats.isComplete
-                        ? 'Paused (365/365)'
+                        ? `Paused (${BLOCK_COUNT}/${BLOCK_COUNT})`
                         : !ledger.settings.reminderEnabled
                           ? 'Off'
                           : reminderPermission === 'denied'
@@ -384,7 +384,7 @@ export function SettingsSheet({
               </div>
 
               <p className="text-[12px] leading-relaxed text-muted-foreground">
-                Uses Android’s inexact daily scheduler without exact-alarm permission. Battery optimization, force-stop, or Doze mode may delay delivery. Automatically paused once all 365 blocks are saved.
+                Uses Android’s inexact daily scheduler without exact-alarm permission. Battery optimization, force-stop, or Doze mode may delay delivery. Automatically paused once all {BLOCK_COUNT} blocks are saved.
               </p>
             </div>
 

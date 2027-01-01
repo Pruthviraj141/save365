@@ -103,7 +103,7 @@ export async function cancelDailyReminder(): Promise<void> {
  * Uses inexact scheduling (isExactNotification: false) so we never require
  * SCHEDULE_EXACT_ALARM privilege for a routine daily habit.
  *
- * When all 365 blocks are complete, future reminders are suppressed.
+ * When all 100 blocks are complete, future reminders are suppressed.
  * When removed/reset, the next sync restores eligibility automatically.
  */
 export async function syncDailyReminder(
@@ -158,7 +158,7 @@ export async function syncDailyReminder(
           title: 'Save365 · Morning check-in',
           body: 'Good morning! Pick any unmarked amount for today.',
           largeBody:
-            'Open your Sakura board and mark whichever ₹1–₹365 block fits today.',
+            'Open your Sakura board and mark whichever ₹20–₹2,000 block fits today.',
           summaryText: 'Daily saving reminder',
           channelId: REMINDER_CHANNEL_ID,
           smallIcon: 'ic_stat_save365',
@@ -238,7 +238,7 @@ export async function sendTestReminder(): Promise<ReminderResult> {
           title: 'Save365 · Morning check-in',
           body: 'Good morning! Pick any unmarked amount for today.',
           largeBody:
-            'Open your board and mark whichever ₹1–₹365 block fits today.',
+            'Open your board and mark whichever ₹20–₹2,000 block fits today.',
           summaryText: 'Daily saving reminder',
           channelId: REMINDER_CHANNEL_ID,
           smallIcon: 'ic_stat_save365',

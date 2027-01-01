@@ -1,4 +1,4 @@
-import { isValidAmount, MAX_AMOUNT, TARGET } from './amounts'
+import { BLOCK_COUNT, isValidAmount, TARGET } from './amounts'
 import {
   getLocalDateString,
   isValidIsoTimestamp,
@@ -161,7 +161,7 @@ function normalizeSettings(raw: unknown): LedgerSettings | null {
 }
 
 export function parseCanonicalAmountKey(key: string): number | null {
-  if (!/^[1-9]\d{0,2}$/.test(key)) return null
+  if (!/^[1-9]\d{0,3}$/.test(key)) return null
   const amount = Number(key)
   return isValidAmount(amount) ? amount : null
 }
@@ -350,10 +350,10 @@ export function computeStats(
   })
 
   const completedCount = history.length
-  const remainingBlocks = MAX_AMOUNT - completedCount
+  const remainingBlocks = BLOCK_COUNT - completedCount
   const remainingAmount = TARGET - totalSaved
   const amountProgress = TARGET === 0 ? 0 : totalSaved / TARGET
-  const blockProgress = completedCount / MAX_AMOUNT
+  const blockProgress = completedCount / BLOCK_COUNT
 
   const sortedDayNumbers = Array.from(dateSet)
     .map(toCivilDayNumber)
@@ -412,7 +412,7 @@ export function computeStats(
     thisMonthKey,
     monthlyTotals,
     history,
-    isComplete: completedCount === MAX_AMOUNT,
+    isComplete: completedCount === BLOCK_COUNT,
     hasSavedToday,
   }
 }

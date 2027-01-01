@@ -1,7 +1,7 @@
 import { Check, Sparkles } from 'lucide-react'
 import { memo, useCallback, useRef } from 'react'
 import { useLedger } from '@/app/LedgerContext'
-import { AMOUNTS } from '@/domain/amounts'
+import { AMOUNTS, BLOCK_COUNT, formatINR, TARGET } from '@/domain/amounts'
 
 interface ChallengeScreenProps {
   onSelectSaved: (amount: number) => void
@@ -150,12 +150,12 @@ export function ChallengeScreen({
               Save365
             </h1>
             <p className="mt-1 text-[12.5px] text-muted-foreground">
-              Every block builds your ₹66,795 goal
+              Every block builds your {formatINR(TARGET)} goal
             </p>
           </div>
           <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-[12px] font-semibold tabular-nums text-accent-foreground">
             <Sparkles className="size-3.5" strokeWidth={2.2} aria-hidden="true" />
-            <span>{stats.completedCount} / 365</span>
+            <span>{stats.completedCount} / {BLOCK_COUNT}</span>
           </div>
         </header>
 

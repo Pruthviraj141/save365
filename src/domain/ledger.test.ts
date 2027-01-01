@@ -18,61 +18,61 @@ import {
 } from './ledger'
 
 describe('Save365 domain ledger', () => {
-  it('starts fresh with 365 unique amounts and ₹0 saved', () => {
+  it('starts fresh with 100 unique amounts and ₹0 saved', () => {
     const ledger = createDefaultLedger()
     const stats = computeStats(ledger, '2026-05-10')
-    expect(AMOUNTS).toHaveLength(365)
-    expect(new Set(AMOUNTS).size).toBe(365)
-    expect(TARGET).toBe(66795)
+    expect(AMOUNTS).toHaveLength(100)
+    expect(new Set(AMOUNTS).size).toBe(100)
+    expect(TARGET).toBe(101000)
     expect(stats.totalSaved).toBe(0)
-    expect(stats.remainingAmount).toBe(66795)
+    expect(stats.remainingAmount).toBe(101000)
     expect(stats.completedCount).toBe(0)
-    expect(stats.remainingBlocks).toBe(365)
+    expect(stats.remainingBlocks).toBe(100)
     expect(stats.activeDays).toBe(0)
     expect(stats.currentStreak).toBe(0)
     expect(stats.longestStreak).toBe(0)
-    expect(formatINR(66795)).toBe('₹66,795')
+    expect(formatINR(101000)).toBe('₹1,01,000')
   })
 
-  it('allows saving ₹365 first with no prerequisite', () => {
+  it('allows saving ₹2000 first with no prerequisite', () => {
     const ledger = createDefaultLedger()
-    const result = addEntry(ledger, 365, new Date('2026-05-10T09:30:00Z'))
+    const result = addEntry(ledger, 2000, new Date('2026-05-10T09:30:00Z'))
     expect(result.added).toBe(true)
     const stats = computeStats(result.ledger, result.entry!.localDate)
-    expect(stats.totalSaved).toBe(365)
+    expect(stats.totalSaved).toBe(2000)
     expect(stats.completedCount).toBe(1)
-    expect(stats.remainingAmount).toBe(66430)
+    expect(stats.remainingAmount).toBe(99000)
     expect(stats.activeDays).toBe(1)
   })
 
-  it('tracks ₹50 + ₹30 on separate dates vs same date accurately', () => {
+  it('tracks ₹60 + ₹40 on separate dates vs same date accurately', () => {
     let separate = createDefaultLedger()
-    separate.entries['50'] = {
+    separate.entries['60'] = {
       savedAt: '2026-05-10T08:00:00.000Z',
       localDate: '2026-05-10',
     }
-    separate.entries['30'] = {
+    separate.entries['40'] = {
       savedAt: '2026-05-11T08:00:00.000Z',
       localDate: '2026-05-11',
     }
     const sepStats = computeStats(separate, '2026-05-11')
-    expect(sepStats.totalSaved).toBe(80)
+    expect(sepStats.totalSaved).toBe(100)
     expect(sepStats.completedCount).toBe(2)
-    expect(sepStats.remainingBlocks).toBe(363)
+    expect(sepStats.remainingBlocks).toBe(98)
     expect(sepStats.activeDays).toBe(2)
     expect(sepStats.currentStreak).toBe(2)
 
     separate = createDefaultLedger()
-    separate.entries['50'] = {
+    separate.entries['60'] = {
       savedAt: '2026-05-11T08:00:00.000Z',
       localDate: '2026-05-11',
     }
-    separate.entries['30'] = {
+    separate.entries['40'] = {
       savedAt: '2026-05-11T09:00:00.000Z',
       localDate: '2026-05-11',
     }
     const sameStats = computeStats(separate, '2026-05-11')
-    expect(sameStats.totalSaved).toBe(80)
+    expect(sameStats.totalSaved).toBe(100)
     expect(sameStats.completedCount).toBe(2)
     expect(sameStats.activeDays).toBe(1)
     expect(sameStats.currentStreak).toBe(1)
@@ -81,25 +81,25 @@ describe('Save365 domain ledger', () => {
   it('prevents duplicate saves and makes Undo target exact saved record', () => {
     const t1 = new Date('2026-05-10T08:00:00.000Z')
     const t2 = new Date('2026-05-10T10:00:00.000Z')
-    const first = addEntry(createDefaultLedger(), 50, t1)
+    const first = addEntry(createDefaultLedger(), 100, t1)
     expect(first.added).toBe(true)
 
-    const duplicate = addEntry(first.ledger, 50, t2)
+    const duplicate = addEntry(first.ledger, 100, t2)
     expect(duplicate.added).toBe(false)
     expect(duplicate.ledger).toBe(first.ledger)
 
-    // Remove and re-add ₹50, then verify old Undo token cannot remove the new record
-    const removed = removeEntry(first.ledger, 50, first.entry!.savedAt)
+    // Remove and re-add ₹100, then verify old Undo token cannot remove the new record
+    const removed = removeEntry(first.ledger, 100, first.entry!.savedAt)
     expect(removed.removed).toBe(true)
-    const reAdded = addEntry(removed.ledger, 50, t2)
+    const reAdded = addEntry(removed.ledger, 100, t2)
     expect(reAdded.added).toBe(true)
 
-    const staleUndo = removeEntry(reAdded.ledger, 50, first.entry!.savedAt)
+    const staleUndo = removeEntry(reAdded.ledger, 100, first.entry!.savedAt)
     expect(staleUndo.removed).toBe(false)
-    expect(staleUndo.ledger.entries['50']?.savedAt).toBe(t2.toISOString())
+    expect(staleUndo.ledger.entries['100']?.savedAt).toBe(t2.toISOString())
   })
 
-  it('calculates full completion, missing ₹1, and removing ₹365 accurately', () => {
+  it('calculates full completion, missing ₹20, and removing ₹2000 accurately', () => {
     const ledger = createDefaultLedger()
     for (const amount of AMOUNTS) {
       ledger.entries[String(amount)] = {
@@ -108,22 +108,22 @@ describe('Save365 domain ledger', () => {
       }
     }
     const full = computeStats(ledger, '2026-05-10')
-    expect(full.totalSaved).toBe(66795)
+    expect(full.totalSaved).toBe(101000)
     expect(full.remainingAmount).toBe(0)
-    expect(full.completedCount).toBe(365)
+    expect(full.completedCount).toBe(100)
     expect(full.isComplete).toBe(true)
     expect(full.amountProgress).toBe(1)
     expect(full.blockProgress).toBe(1)
 
-    const minus1 = removeEntry(ledger, 1).ledger
-    const minus1Stats = computeStats(minus1, '2026-05-10')
-    expect(minus1Stats.totalSaved).toBe(66794)
-    expect(minus1Stats.completedCount).toBe(364)
-    expect(minus1Stats.isComplete).toBe(false)
-    expect(minus1Stats.amountProgress).not.toBe(minus1Stats.blockProgress)
+    const minus20 = removeEntry(ledger, 20).ledger
+    const minus20Stats = computeStats(minus20, '2026-05-10')
+    expect(minus20Stats.totalSaved).toBe(100980)
+    expect(minus20Stats.completedCount).toBe(99)
+    expect(minus20Stats.isComplete).toBe(false)
+    expect(minus20Stats.amountProgress).not.toBe(minus20Stats.blockProgress)
 
-    const minus365 = removeEntry(ledger, 365).ledger
-    expect(computeStats(minus365, '2026-05-10').totalSaved).toBe(66430)
+    const minus2000 = removeEntry(ledger, 2000).ledger
+    expect(computeStats(minus2000, '2026-05-10').totalSaved).toBe(99000)
   })
 
   it('handles leap dates, year boundaries, and streak gaps accurately', () => {
@@ -137,7 +137,7 @@ describe('Save365 domain ledger', () => {
     const ledger = createDefaultLedger()
     const dates = ['2024-02-28', '2024-02-29', '2024-03-01', '2024-03-02']
     dates.forEach((d, i) => {
-      ledger.entries[String(i + 1)] = {
+      ledger.entries[String((i + 1) * 20)] = {
         savedAt: `${d}T08:00:00.000Z`,
         localDate: d,
       }
@@ -161,13 +161,13 @@ describe('Save365 domain ledger', () => {
       theme: 'dark',
       hideWidgetTotal: true,
     })
-    const withEntry = addEntry(ledger, 120, new Date('2026-06-01T08:00:00Z')).ledger
+    const withEntry = addEntry(ledger, 1200, new Date('2026-06-01T08:00:00Z')).ledger
     const backupText = serializeBackupJson(withEntry)
     const parsed = parseBackupJson(backupText)
     expect(parsed.ok).toBe(true)
     if (parsed.ok) {
       expect(parsed.value.entryCount).toBe(1)
-      expect(parsed.value.totalAmount).toBe(120)
+      expect(parsed.value.totalAmount).toBe(1200)
       expect(parsed.value.ledger.settings.theme).toBe('dark')
       expect(parsed.value.ledger.settings.hideWidgetTotal).toBe(true)
     }
@@ -178,24 +178,35 @@ describe('Save365 domain ledger', () => {
         app: 'Save365',
         version: 1,
         entries: [
-          { amount: 50, savedAt: '2026-06-01T08:00:00Z', localDate: '2026-06-01' },
-          { amount: 50, savedAt: '2026-06-02T08:00:00Z', localDate: '2026-06-02' },
+          { amount: 60, savedAt: '2026-06-01T08:00:00Z', localDate: '2026-06-01' },
+          { amount: 60, savedAt: '2026-06-02T08:00:00Z', localDate: '2026-06-02' },
         ],
       }),
     )
     expect(dup.ok).toBe(false)
 
-    // Out-of-range amount rejected
+    // Non-multiple or out-of-range amount rejected
     const badRange = parseBackupJson(
       JSON.stringify({
         app: 'Save365',
         version: 1,
         entries: [
-          { amount: 366, savedAt: '2026-06-01T08:00:00Z', localDate: '2026-06-01' },
+          { amount: 2020, savedAt: '2026-06-01T08:00:00Z', localDate: '2026-06-01' },
         ],
       }),
     )
     expect(badRange.ok).toBe(false)
+
+    const badStep = parseBackupJson(
+      JSON.stringify({
+        app: 'Save365',
+        version: 1,
+        entries: [
+          { amount: 30, savedAt: '2026-06-01T08:00:00Z', localDate: '2026-06-01' },
+        ],
+      }),
+    )
+    expect(badStep.ok).toBe(false)
 
     // Reset clears entries but keeps preferences
     const reset = resetEntries(withEntry)

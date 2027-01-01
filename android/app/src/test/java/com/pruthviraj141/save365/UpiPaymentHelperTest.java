@@ -23,12 +23,15 @@ public class UpiPaymentHelperTest {
 
     @Test
     public void formatsGridAmountsStrictlyWithTwoDecimals() {
-        assertEquals("1.00", UpiPaymentHelper.formatAmount(1));
-        assertEquals("50.00", UpiPaymentHelper.formatAmount(50));
-        assertEquals("365.00", UpiPaymentHelper.formatAmount(365));
+        assertEquals("20.00", UpiPaymentHelper.formatAmount(20));
+        assertEquals("100.00", UpiPaymentHelper.formatAmount(100));
+        assertEquals("2000.00", UpiPaymentHelper.formatAmount(2000));
         assertNull(UpiPaymentHelper.formatAmount(0));
-        assertNull(UpiPaymentHelper.formatAmount(-5));
-        assertNull(UpiPaymentHelper.formatAmount(366));
+        assertNull(UpiPaymentHelper.formatAmount(1));
+        assertNull(UpiPaymentHelper.formatAmount(30));
+        assertNull(UpiPaymentHelper.formatAmount(365));
+        assertNull(UpiPaymentHelper.formatAmount(-20));
+        assertNull(UpiPaymentHelper.formatAmount(2020));
     }
 
     @Test

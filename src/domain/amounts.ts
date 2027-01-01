@@ -1,8 +1,10 @@
-export const MIN_AMOUNT = 1
-export const MAX_AMOUNT = 365
+export const MIN_AMOUNT = 20
+export const MAX_AMOUNT = 2000
+export const STEP_AMOUNT = 20
+export const BLOCK_COUNT = 100
 export const AMOUNTS: readonly number[] = Array.from(
-  { length: MAX_AMOUNT },
-  (_, i) => i + 1,
+  { length: BLOCK_COUNT },
+  (_, i) => (i + 1) * STEP_AMOUNT,
 )
 export const TARGET = AMOUNTS.reduce((sum, amount) => sum + amount, 0)
 
@@ -29,6 +31,7 @@ export function isValidAmount(value: unknown): value is number {
     typeof value === 'number' &&
     Number.isInteger(value) &&
     value >= MIN_AMOUNT &&
-    value <= MAX_AMOUNT
+    value <= MAX_AMOUNT &&
+    value % STEP_AMOUNT === 0
   )
 }

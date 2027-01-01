@@ -10,7 +10,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type AppTab, LedgerProvider, useLedger } from '@/app/LedgerContext'
 import { Button } from '@/components/ui/button'
-import { formatINR } from '@/domain/amounts'
+import { BLOCK_COUNT, formatINR, TARGET } from '@/domain/amounts'
 import { ChallengeScreen } from '@/features/challenge/ChallengeScreen'
 import { EntryDetailSheet } from '@/features/challenge/EntryDetailSheet'
 import { InsightsScreen } from '@/features/insights/InsightsScreen'
@@ -492,10 +492,10 @@ function Save365Shell() {
                 <Check className="size-7" strokeWidth={2.5} />
               </motion.div>
               <h2 id="complete-title" className="mt-4 text-xl font-semibold text-foreground">
-                All 365 blocks saved
+                All {BLOCK_COUNT} blocks saved
               </h2>
               <p className="mt-1.5 text-sm text-muted-foreground tabular-nums">
-                {formatINR(66795)} recorded offline. Reminders are paused until you remove or reset an entry.
+                {formatINR(TARGET)} recorded offline. Reminders are paused until you remove or reset an entry.
               </p>
               <Button
                 type="button"

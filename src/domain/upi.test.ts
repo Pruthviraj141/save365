@@ -53,28 +53,31 @@ describe('UPI validation, minimal URI, and QR config', () => {
     }
   })
 
-  it('formats only valid integer grid amounts 1..365 with 2 decimals', () => {
-    expect(formatUpiAmount(1)).toBe('1.00')
-    expect(formatUpiAmount(50)).toBe('50.00')
-    expect(formatUpiAmount(365)).toBe('365.00')
+  it('formats only valid integer grid amounts 20..2000 (step 20) with 2 decimals', () => {
+    expect(formatUpiAmount(20)).toBe('20.00')
+    expect(formatUpiAmount(100)).toBe('100.00')
+    expect(formatUpiAmount(2000)).toBe('2000.00')
     expect(formatUpiAmount(0)).toBeNull()
-    expect(formatUpiAmount(-10)).toBeNull()
+    expect(formatUpiAmount(1)).toBeNull()
+    expect(formatUpiAmount(30)).toBeNull()
+    expect(formatUpiAmount(365)).toBeNull()
+    expect(formatUpiAmount(-20)).toBeNull()
     expect(formatUpiAmount(50.5)).toBeNull()
-    expect(formatUpiAmount(366)).toBeNull()
+    expect(formatUpiAmount(2020)).toBeNull()
     expect(formatUpiAmount(Number.NaN)).toBeNull()
   })
 
   it('builds minimal upi://pay URIs containing ONLY pa, am, and cu=INR', () => {
     const uri = buildMinimalUpiUri({
       vpa: 'savings.jar@okhdfcbank',
-      amount: 50,
+      amount: 100,
     })
     expect(uri).not.toBeNull()
     const parsed = new URL(uri!)
     expect(parsed.protocol).toBe('upi:')
     expect(parsed.hostname).toBe('pay')
     expect(parsed.searchParams.get('pa')).toBe('savings.jar@okhdfcbank')
-    expect(parsed.searchParams.get('am')).toBe('50.00')
+    expect(parsed.searchParams.get('am')).toBe('100.00')
     expect(parsed.searchParams.get('cu')).toBe('INR')
     expect(parsed.searchParams.has('pn')).toBe(false)
     expect(parsed.searchParams.has('tn')).toBe(false)
@@ -90,7 +93,7 @@ describe('UPI validation, minimal URI, and QR config', () => {
   it('keeps legacy ledgers backward-compatible and defaults to qr-share mode', () => {
     const legacy = JSON.stringify({
       version: 1,
-      entries: { '50': { savedAt: '2026-05-10T08:00:00Z', localDate: '2026-05-10' } },
+      entries: { '60': { savedAt: '2026-05-10T08:00:00Z', localDate: '2026-05-10' } },
       settings: {
         theme: 'light',
         haptics: true,
@@ -115,7 +118,7 @@ describe('UPI validation, minimal URI, and QR config', () => {
       expect(shouldHandoffUpi(parsedLegacy.value.settings.upi)).toBe(true)
     }
 
-    const ledger = addEntry(createDefaultLedger(), 365, new Date('2026-05-10T08:00:00Z')).ledger
+    const ledger = addEntry(createDefaultLedger(), 2000, new Date('2026-05-10T08:00:00Z')).ledger
     ledger.settings.upi = {
       vpa: 'demo.savings@okaxis',
       recipientName: 'Demo Savings',

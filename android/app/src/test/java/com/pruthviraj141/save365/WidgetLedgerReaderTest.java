@@ -13,23 +13,24 @@ public class WidgetLedgerReaderTest {
         assertTrue(empty.valid);
         assertEquals(0, empty.totalSaved);
         assertEquals(0, empty.completedCount);
-        assertEquals(66795, empty.remainingAmount);
+        assertEquals(101000, empty.remainingAmount);
     }
 
     @Test
     public void parsesEntriesAndSettings() {
         String json = "{\"version\":1,\"entries\":{"
-            + "\"50\":{\"savedAt\":\"2026-05-10T08:00:00Z\",\"localDate\":\"2026-05-10\"},"
+            + "\"100\":{\"savedAt\":\"2026-05-10T08:00:00Z\",\"localDate\":\"2026-05-10\"},"
+            + "\"2000\":{\"savedAt\":\"2026-05-11T08:00:00Z\",\"localDate\":\"2026-05-11\"},"
             + "\"30\":{\"savedAt\":\"2026-05-11T08:00:00Z\",\"localDate\":\"2026-05-11\"},"
-            + "\"999\":{\"savedAt\":\"2026-05-11T08:00:00Z\",\"localDate\":\"2026-05-11\"}"
-            + "},\"settings\":{\"theme\":\"dark\",\"hideWidgetTotal\":true}}";
+            + "\"2020\":{\"savedAt\":\"2026-05-11T08:00:00Z\",\"localDate\":\"2026-05-11\"}"
+            + "},\"settings\":{\"theme\":\"light\",\"hideWidgetTotal\":true}}";
         WidgetLedgerReader.Snapshot snap = WidgetLedgerReader.parseJson(json);
         assertTrue(snap.valid);
-        assertEquals(80, snap.totalSaved);
+        assertEquals(2100, snap.totalSaved);
         assertEquals(2, snap.completedCount);
-        assertEquals(66715, snap.remainingAmount);
+        assertEquals(98900, snap.remainingAmount);
         assertTrue(snap.hideWidgetTotal);
-        assertEquals("dark", snap.theme);
+        assertEquals("light", snap.theme);
     }
 
     @Test
@@ -41,7 +42,7 @@ public class WidgetLedgerReaderTest {
     @Test
     public void formatsIndianRupees() {
         assertEquals("₹0", WidgetLedgerReader.formatINR(0));
-        assertEquals("₹66,795", WidgetLedgerReader.formatINR(66795));
+        assertEquals("₹1,01,000", WidgetLedgerReader.formatINR(101000));
     }
 }
 

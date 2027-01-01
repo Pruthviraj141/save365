@@ -134,8 +134,8 @@ export function isValidAndroidPackageName(value: unknown): value is string {
 }
 
 /**
- * Formats an integer grid amount (1..365) as INR with two decimal places, e.g. "50.00".
- * Rejects decimals, zero, negative numbers, NaN, or values above 365.
+ * Formats an integer grid amount (20, 40, ..., 2000) as INR with two decimal places, e.g. "60.00".
+ * Rejects decimals, zero, negative numbers, NaN, non-multiples of 20, or values above 2000.
  */
 export function formatUpiAmount(amount: number): string | null {
   if (!isValidAmount(amount)) return null

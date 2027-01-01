@@ -5,8 +5,9 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 public final class UpiPaymentHelper {
-    public static final int MIN_AMOUNT = 1;
-    public static final int MAX_AMOUNT = 365;
+    public static final int MIN_AMOUNT = 20;
+    public static final int MAX_AMOUNT = 2000;
+    public static final int STEP_AMOUNT = 20;
     public static final int MAX_VPA_LENGTH = 100;
     public static final int MAX_LABEL_LENGTH = 60;
     public static final int MAX_QR_BYTES = 3 * 1024 * 1024;
@@ -46,7 +47,7 @@ public final class UpiPaymentHelper {
     }
 
     public static String formatAmount(int amount) {
-        if (amount < MIN_AMOUNT || amount > MAX_AMOUNT) return null;
+        if (amount < MIN_AMOUNT || amount > MAX_AMOUNT || amount % STEP_AMOUNT != 0) return null;
         return String.format(Locale.ROOT, "%d.00", amount);
     }
 
